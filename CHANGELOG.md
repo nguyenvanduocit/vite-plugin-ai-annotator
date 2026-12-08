@@ -1,3 +1,9 @@
+## [3.4.3](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.4.2...v3.4.3) (2026-12-08)
+
+### Bug Fixes
+
+* **paseo:** name each agent after the user's comment ([81535b4](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/81535b42680ad93b4c22b7014743a1d949b81d57))
+
 ## [3.4.2](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.4.1...v3.4.2) (2026-11-04)
 
 ### Bug Fixes
