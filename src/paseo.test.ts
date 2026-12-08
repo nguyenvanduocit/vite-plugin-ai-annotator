@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildPaseoPrompt } from './paseo'
+import { buildPaseoPrompt, feedbackTitle } from './paseo'
 
 const elements = [
   { index: 1, comment: 'remove this', imagePath: '/tmp/a.webp' },
@@ -22,5 +22,22 @@ describe('buildPaseoPrompt', () => {
 
   test('requires every screenshot to be opened before any change', () => {
     expect(prompt).toContain('Open every `imagePath`')
+  })
+})
+
+describe('feedbackTitle', () => {
+  test('names the agent after the first comment and counts the rest', () => {
+    const title = feedbackTitle([{ comment: 'make  the\nlogo bigger' }, {}, { comment: 'center it' }], 'Shop', 'http://x/')
+    expect(title).toBe('make the logo bigger (+1)')
+  })
+
+  test('falls back to the page when nothing is commented', () => {
+    expect(feedbackTitle([{}], 'Shop', 'http://x/')).toBe('UI feedback: Shop')
+  })
+
+  test('cuts a long comment to 60 characters', () => {
+    const title = feedbackTitle([{ comment: 'a'.repeat(100) }, { comment: 'b' }], '', 'http://x/')
+    expect(title.length).toBe(60)
+    expect(title.endsWith('… (+1)')).toBe(true)
   })
 })

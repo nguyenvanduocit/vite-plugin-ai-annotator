@@ -55,16 +55,29 @@ export function pickProject(projects: PaseoProjectRef[], root: string): string |
   return closest?.projectId
 }
 
-export function feedbackTitle(pageTitle: string, pageUrl: string): string {
-  let label = pageTitle.trim()
-  if (!label) {
-    try {
-      label = new URL(pageUrl).pathname
-    } catch {
-      label = pageUrl
-    }
+// The title Paseo lists the agent under: what the user asked for, in their
+// words. Paseo keeps a title it is given, so a page-only title would label
+// every agent from the same page alike.
+export function feedbackTitle(elements: Record<string, unknown>[], pageTitle: string, pageUrl: string): string {
+  const comments = elements.flatMap((el) => {
+    const text = typeof el.comment === 'string' ? el.comment.replace(/\s+/g, ' ').trim() : ''
+    return text ? [text] : []
+  })
+  if (comments.length === 0) return `UI feedback: ${pageLabel(pageTitle, pageUrl)}`.slice(0, TITLE_MAX)
+  const more = comments.length > 1 ? ` (+${comments.length - 1})` : ''
+  const room = TITLE_MAX - more.length
+  const first = comments[0].length > room ? `${comments[0].slice(0, room - 1).trimEnd()}…` : comments[0]
+  return first + more
+}
+
+function pageLabel(pageTitle: string, pageUrl: string): string {
+  const title = pageTitle.trim()
+  if (title) return title
+  try {
+    return new URL(pageUrl).pathname
+  } catch {
+    return pageUrl
   }
-  return `UI feedback: ${label}`.slice(0, TITLE_MAX)
 }
 
 // A page may only trigger a send from the machine it is served from. Without

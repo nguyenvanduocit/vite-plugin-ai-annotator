@@ -243,13 +243,10 @@ function setupSocketIO(
         return
       }
       session.lastActivity = Date.now()
-      const prompt = buildPaseoPrompt({
-        pageUrl: session.url,
-        pageTitle: session.title,
-        elements: filterFeedbackFields(payload.elements as unknown as Record<string, unknown>[], CHANNEL_FIELDS),
-      })
+      const elements = filterFeedbackFields(payload.elements as unknown as Record<string, unknown>[], CHANNEL_FIELDS)
+      const prompt = buildPaseoPrompt({ pageUrl: session.url, pageTitle: session.title, elements })
       try {
-        await sendToNewPaseoAgent(paseo, feedbackTitle(session.title, session.url), prompt)
+        await sendToNewPaseoAgent(paseo, feedbackTitle(elements, session.title, session.url), prompt)
         logger.log(`Started a Paseo agent for ${payload.elements.length} element(s)`)
         reply({ ok: true })
       } catch (err) {
