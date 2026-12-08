@@ -414,37 +414,44 @@ export function aiAnnotator(options: AiAnnotatorOptions = {}): Plugin {
           return next();
         }
 
+        // Only an HTML page whose headers are still open is held to inject the toolbar; every
+        // other response (an API stream, server-sent events, assets) passes through as written,
+        // so a streamed reply reaches the browser line by line.
+        const originalWrite = res.write.bind(res);
         const originalEnd = res.end.bind(res);
-        let chunks: Buffer[] = [];
+        const chunks: Buffer[] = [];
+        let holding: boolean | undefined;
 
-        res.write = function(chunk: any, ..._args: any[]) {
-          if (chunk) {
-            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        const holds = () => {
+          if (holding === undefined) {
+            const contentType = res.getHeader('content-type');
+            holding =
+              !res.headersSent && typeof contentType === 'string' && contentType.includes('text/html');
+            if (!holding) {
+              res.write = originalWrite;
+              res.end = originalEnd;
+            }
           }
+          return holding;
+        };
+
+        res.write = function(chunk: any, ...args: any[]) {
+          if (!holds()) return originalWrite(chunk, ...args);
+          if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
           return true;
         } as any;
 
         res.end = function(chunk?: any, ...args: any[]) {
-          if (chunk) {
+          if (!holds()) return originalEnd(chunk, ...args);
+          if (chunk && typeof chunk !== 'function') {
             chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
           }
-
-          const contentType = res.getHeader('content-type');
-          const isHtml = typeof contentType === 'string' && contentType.includes('text/html');
-
-          if (isHtml && chunks.length > 0) {
-            const html = Buffer.concat(chunks).toString('utf-8');
-            const injectedHtml = injectScriptIntoHtml(html, serverManager.getInjectScript());
-            res.setHeader('content-length', Buffer.byteLength(injectedHtml));
-            return originalEnd(injectedHtml, ...args);
-          }
-
-          if (chunks.length > 0) {
-            const body = Buffer.concat(chunks);
-            return originalEnd(body, ...args);
-          }
-
-          return originalEnd(undefined, ...args);
+          const callback = args.filter((arg) => typeof arg === 'function');
+          if (chunks.length === 0) return originalEnd(undefined, ...callback);
+          const html = Buffer.concat(chunks).toString('utf-8');
+          const injectedHtml = injectScriptIntoHtml(html, serverManager.getInjectScript());
+          res.setHeader('content-length', Buffer.byteLength(injectedHtml));
+          return originalEnd(injectedHtml, ...callback);
         } as any;
 
         next();
