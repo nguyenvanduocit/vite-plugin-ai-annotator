@@ -1,3 +1,9 @@
+## [3.4.4](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.4.3...v3.4.4) (2026-12-08)
+
+### Bug Fixes
+
+* **vite-plugin:** pass non-HTML responses through so streams are not buffered ([882a7a4](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/882a7a494662fb3d47c5f69df33099fe7e8fb34b))
+
 ## [3.4.3](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.4.2...v3.4.3) (2026-12-08)
 
 ### Bug Fixes
