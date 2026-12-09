@@ -200,6 +200,7 @@ bun run build:extension                     # -> extension/dist, load unpacked i
 ```
 
 - Flow: side panel `OpenSession` → keeps `Subscribe` (server stream) open → agent calls `AgentService` with `Authorization: Bearer <link token>` → the session object pushes a `Command` onto the stream → panel runs it (`chrome.tabs` / `chrome.debugger` CDP) → `Complete` answers the agent
+- `GET /` is the home page for people (`server/src/home.ts`): what the bridge is, the extension download (latest release asset), install steps
 - Tokens are `<session id>.<secret>`: the Worker routes on the Durable Object id, the object checks the secret. The link `GET /s/<token>` returns a markdown guide with ready `curl` calls
 - Agents get full control (any CDP method, any tab). The link dies when the panel closes (60 s grace, then an alarm wipes the session) and "New link" revokes it
 - Public by design: anyone can open a session; the link token is the per-share key

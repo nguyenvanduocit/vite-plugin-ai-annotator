@@ -1,6 +1,7 @@
 // AI Annotator bridge Worker: connects agents to a Chrome side panel over ConnectRPC.
 // Each session is one Durable Object (SessionObject); this Worker only routes to it.
 
+import { HOME_HTML } from './home'
 import { parseToken, bearer } from './token'
 
 export { SessionObject } from './session'
@@ -29,6 +30,10 @@ export default {
     const { pathname } = new URL(request.url)
 
     if (pathname === '/health') return new Response('OK')
+
+    if (pathname === '/' && request.method === 'GET') {
+      return new Response(HOME_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+    }
 
     if (pathname === OPEN_SESSION) return env.SESSIONS.get(env.SESSIONS.newUniqueId()).fetch(request)
 
