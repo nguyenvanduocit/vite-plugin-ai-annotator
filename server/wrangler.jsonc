@@ -1,0 +1,16 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "annotator-bridge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Aborts the request signal when the client goes away: a closed side panel ends its Subscribe stream.
+  "compatibility_flags": ["enable_request_signal"],
+  "durable_objects": {
+    "bindings": [{ "name": "SESSIONS", "class_name": "SessionObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SessionObject"] }],
+  // The proxied DNS record already exists; the route makes this Worker answer for it.
+  "routes": [{ "pattern": "annotator-bridge.aiocean.io/*", "zone_name": "aiocean.io" }],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

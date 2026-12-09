@@ -1,5 +1,5 @@
 version: v2
 plugins:
   - local: ../node_modules/.bin/protoc-gen-es
-    out: ../extension/src/gen
+    out: ../gen
     opt: target=ts
