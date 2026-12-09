@@ -100,6 +100,16 @@ bun dev
 
 The annotator toolbar will automatically appear in your application. The plugin auto-writes a skill file (`.claude/skills/ai-annotator/SKILL.md`) so Claude Code knows how to read your feedback over the REST API on every restart.
 
+## Chrome extension: any website
+
+Point at elements on any site (yours or someone else's) and give an agent a link that drives your browser, for example to clone a UI.
+
+1. Download `ai-annotator-chrome-extension.zip` from the [latest release](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/releases/latest) and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the unzipped folder.
+3. Click the extension's toolbar icon. The side panel opens and shows a session link.
+4. Click **Pick elements on this tab**, click the elements you want, and add a comment to each. Switch tabs and pick more on other sites.
+5. Give the link to your agent. Opening it returns instructions: the agent can read your picks, take screenshots, and run any Chrome DevTools Protocol command on your tabs while the panel is open. **New link** revokes the old one.
+
 ## Usage
 
 ### With the channel plugin (push, recommended)

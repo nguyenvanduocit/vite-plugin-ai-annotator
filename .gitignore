@@ -12,3 +12,4 @@ dist/
 .claude/
 extension/dist/
 server/.wrangler/
+extension/ai-annotator-chrome-extension.zip
