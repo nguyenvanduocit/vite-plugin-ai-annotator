@@ -1,3 +1,9 @@
+## [3.6.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.5.0...v3.6.0) (2026-12-09)
+
+### Features
+
+* **server:** run the browser bridge as a Cloudflare Worker ([745a3b8](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/745a3b8b3da99ddac7eb3084957879bc05c50e8d))
+
 ## [3.5.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.4.4...v3.5.0) (2026-12-09)
 
 ### Features
