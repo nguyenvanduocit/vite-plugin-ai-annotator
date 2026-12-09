@@ -1,3 +1,14 @@
+## [3.10.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.9.0...v3.10.0) (2026-12-09)
+
+### Features
+
+* **server:** give each batch of picks its own agent link ([4f801f8](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/4f801f8e3a4fe21a314c3fd87fd606ae3e025e3a))
+* **toolbar:** send each batch of picks to its own agent ([016c6ad](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/016c6ad3c8791ebb3d0b180ee02dc9a2c31d95e9))
+
+### Bug Fixes
+
+* **toolbar:** keep sends, copies and revokes honest when they fail ([5356752](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/53567520fd5ff0769b96c15328a7195f0c3cf4ac))
+
 ## [3.9.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.8.0...v3.9.0) (2026-12-09)
 
 ### Features
