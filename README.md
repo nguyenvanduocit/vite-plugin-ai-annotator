@@ -108,7 +108,7 @@ Point at elements on any site (yours or someone else's) and give an agent a link
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the unzipped folder.
 3. Click the extension's toolbar icon to open the side panel.
 4. Click **Pick element**, click the elements you want, and add a comment to each. Switch tabs and pick more on other sites. Esc stops picking.
-5. Click **Copy link for agent** and give the link to your agent. Opening it returns instructions. The refresh button next to it makes a new link and stops the old one.
+5. Click **Copy for agent** and paste it to your agent. Each copy makes a new link that holds the picks you had, then clears them, so your next picks go to your next agent. The copied text starts with a title (your first comment's first line, or the site's name), so the agent's conversation is named after the task. Opening the link returns instructions. The **Sent** list lets you copy a link again or revoke it.
 
 For each pick the agent gets an image of the element as you saw it, its HTML, and its computed styles together with everything inside it, the CSS variables and the web fonts, all read the moment you clicked. While the panel is open it can also take screenshots and run any Chrome DevTools Protocol command on your tabs.
 

@@ -14,6 +14,8 @@ import { PICK_ENDED, STOP_PICK, isMessage } from './protocol'
 const DEFAULT_SERVER = 'https://annotator-bridge.aiocean.io'
 const StoredSchema = z.object({ serverUrl: z.string().optional() })
 const SAVE_DELAY_MS = 400
+const TITLE_LIMIT = 80
+const COPIED_MS = 1600
 
 type Status = BridgeStatus | 'error'
 
@@ -27,7 +29,6 @@ const STATUS_TEXT: Record<Status, string> = {
 }
 
 const icon = {
-  refresh: html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>`,
   close: html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>`,
   target: html`<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path d="M8 1v3M8 12v3M1 8h3M12 8h3" /></svg>`,
 }
@@ -44,17 +45,44 @@ function hostOf(url: string): string {
   }
 }
 
+/** The first comment's first line, or the site: agents name the conversation after the first line. */
+function titleFor(snips: readonly Snip[]): string {
+  const comment = snips.map((s) => s.comment.trim()).find(Boolean)
+  if (comment) {
+    const [line = ''] = comment.split('\n')
+    return line.length > TITLE_LIMIT ? `${line.slice(0, TITLE_LIMIT)}…` : line
+  }
+  const [first] = snips
+  return first ? `Look at what I picked on ${hostOf(first.url)}` : 'Work in my browser'
+}
+
+/** What a copy puts on the clipboard: the title line, then the link. */
+function agentPrompt(title: string, link: string): string {
+  return `${title}\n\nMy picks and live browser: ${link}`
+}
+
+/** A batch of picks sent to one agent: its link holds only these picks. */
+interface SentBucket {
+  id: string
+  title: string
+  link: string
+  count: number
+}
+
 @customElement('annotator-panel')
 export class AnnotatorPanel extends LitElement {
   @state() private serverUrl = DEFAULT_SERVER
   @state() private status: Status = 'connecting'
   @state() private error = ''
-  @state() private link = ''
   @state() private snips: Snip[] = []
   /** Object URLs of each snip's captured image, by snip id. */
   @state() private images: ReadonlyMap<string, string> = new Map()
   @state() private pickingTabId: number | undefined
-  @state() private copied = false
+  /** Buckets sent this session, newest first. */
+  @state() private sent: SentBucket[] = []
+  @state() private sending = false
+  /** Which copy button shows "Copied": `'send'` or a sent bucket's id. */
+  @state() private copiedKey: string | undefined
 
   private bridge: Bridge | undefined
   private saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -62,6 +90,10 @@ export class AnnotatorPanel extends LitElement {
   override async connectedCallback(): Promise<void> {
     super.connectedCallback()
     chrome.runtime.onMessage.addListener(this.onMessage)
+    // Focus is often here (after "Pick element", while typing a comment), where the page's Esc listener never hears it.
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.pickingTabId !== undefined) this.stopPick()
+    })
     window.addEventListener('pagehide', () => {
       this.bridge?.close()
       detachAll()
@@ -74,10 +106,10 @@ export class AnnotatorPanel extends LitElement {
   private async connect(): Promise<void> {
     this.bridge?.close()
     this.error = ''
-    this.link = ''
+    // The old session's links are dead.
+    this.sent = []
     try {
       this.bridge = await openBridge(this.serverUrl, (status) => (this.status = status))
-      this.link = this.bridge.link
       await this.bridge.putSnips(this.snips)
     } catch (error) {
       this.status = 'error'
@@ -149,16 +181,45 @@ export class AnnotatorPanel extends LitElement {
     this.pickingTabId = undefined
   }
 
-  private async copyLink(): Promise<void> {
-    await navigator.clipboard.writeText(this.link)
-    this.copied = true
-    setTimeout(() => (this.copied = false), 1600)
+  /** Freezes the current picks into a bucket with its own link, copies it, and clears the picks. */
+  private async send(): Promise<void> {
+    if (!this.bridge || this.sending) return
+    this.sending = true
+    this.error = ''
+    try {
+      const title = titleFor(this.snips)
+      const snips = this.snips
+      const { bucketId, link } = await this.bridge.createBucket(title, snips)
+      this.sent = [{ id: bucketId, title, link, count: snips.length }, ...this.sent]
+      // Picks added while the bucket was being made stay for the next one.
+      const images = new Map(this.images)
+      for (const snip of snips) {
+        const url = images.get(snip.id)
+        if (url) URL.revokeObjectURL(url)
+        images.delete(snip.id)
+      }
+      this.images = images
+      this.setSnips(this.snips.filter((s) => !snips.includes(s)))
+      await this.copy(agentPrompt(title, link), 'send')
+    } catch (error) {
+      console.error('[annotator] send failed', error)
+      this.error = "Couldn't make a link. Your picks are still here; try again."
+    } finally {
+      this.sending = false
+    }
   }
 
-  private async rotate(): Promise<void> {
-    if (!this.bridge) return
-    this.link = await this.bridge.rotateLink()
-    this.copied = false
+  private async copy(text: string, key: string): Promise<void> {
+    await navigator.clipboard.writeText(text)
+    this.copiedKey = key
+    setTimeout(() => {
+      if (this.copiedKey === key) this.copiedKey = undefined
+    }, COPIED_MS)
+  }
+
+  private async revokeSent(id: string): Promise<void> {
+    await this.bridge?.revokeBucket(id).catch((error: unknown) => console.error('[annotator] revoke failed', error))
+    this.sent = this.sent.filter((bucket) => bucket.id !== id)
   }
 
   private async saveServer(event: Event): Promise<void> {
@@ -192,16 +253,35 @@ export class AnnotatorPanel extends LitElement {
     }
     return html`
       <section class="share">
-        <div class="share-row">
-          <button class="primary" ?disabled=${!this.link} @click=${this.copyLink}>
-            ${this.copied ? 'Link copied' : 'Copy link for agent'}
-          </button>
-          <button class="icon" ?disabled=${this.status !== 'live'} @click=${this.rotate} title="New link. The current one stops working." aria-label="New link">
-            ${icon.refresh}
-          </button>
-        </div>
-        <p class="note">Anyone with the link can see your picks and control this browser until you close this panel.</p>
+        <button class="primary" ?disabled=${this.status !== 'live' || this.sending} @click=${this.send}>
+          ${this.copiedKey === 'send' ? 'Copied' : 'Copy for agent'}
+        </button>
+        <p class="note">Each copy is a new link holding the picks below. It can read them and control this browser until you revoke it or close this panel.</p>
       </section>
+      ${this.renderSent()}
+    `
+  }
+
+  private renderSent(): TemplateResult | typeof nothing {
+    if (this.sent.length === 0) return nothing
+    return html`
+      <details class="sent">
+        <summary>Sent (${this.sent.length})</summary>
+        <ul>
+          ${this.sent.map(
+            (bucket) => html`
+              <li>
+                <span class="sent-title" title=${bucket.title}>${bucket.title}</span>
+                <span class="sent-count">${bucket.count === 1 ? '1 pick' : `${bucket.count} picks`}</span>
+                <button class="text" @click=${() => this.copy(agentPrompt(bucket.title, bucket.link), bucket.id)}>
+                  ${this.copiedKey === bucket.id ? 'Copied' : 'Copy'}
+                </button>
+                <button class="revoke" @click=${() => this.revokeSent(bucket.id)} title="Revoke link" aria-label="Revoke link">${icon.close}</button>
+              </li>
+            `,
+          )}
+        </ul>
+      </details>
     `
   }
 
@@ -213,10 +293,7 @@ export class AnnotatorPanel extends LitElement {
           ${image ? html`<img src=${image} alt=${snip.label} />` : html`<span class="shot-missing">No preview</span>`}
           <button class="remove" @click=${() => this.removeSnip(snip.id)} title="Remove pick" aria-label="Remove pick">${icon.close}</button>
         </figure>
-        <div class="about">
-          <div class="site"><img src=${faviconUrl(snip.url)} alt="" /><span>${hostOf(snip.url)}</span></div>
-          <code class="label" title=${snip.selector}>${snip.label || snip.selector}</code>
-        </div>
+        <div class="site"><img src=${faviconUrl(snip.url)} alt="" /><span>${hostOf(snip.url)}</span></div>
         <textarea
           rows="2"
           placeholder="What should the agent do with this?"
@@ -296,12 +373,20 @@ export class AnnotatorPanel extends LitElement {
     .status.error::before, .status.expired::before { background: var(--danger); }
 
     .share { margin-bottom: 12px; }
-    .share-row { display: flex; gap: 6px; }
-    .primary { flex: 1; padding: 9px 12px; border-radius: 8px; background: var(--cobalt); color: #fff; font-weight: 600; }
+    .primary { width: 100%; padding: 9px 12px; border-radius: 8px; background: var(--cobalt); color: #fff; font-weight: 600; }
     .primary:hover:not(:disabled) { background: var(--cobalt-deep); }
-    .icon { display: grid; place-items: center; width: 38px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
-    .icon:hover:not(:disabled) { color: var(--ink); }
     .note { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
+
+    .sent { margin-bottom: 12px; color: var(--muted); font-size: 12px; }
+    .sent summary { cursor: pointer; }
+    .sent ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+    .sent li { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
+    .sent-title { flex: 1; min-width: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sent-count { flex: none; }
+    .text { flex: none; padding: 2px 6px; border-radius: 6px; color: var(--cobalt); font-weight: 600; }
+    .text:hover { background: #e6ecfd; }
+    .revoke { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--muted); }
+    .revoke:hover { color: var(--danger); background: #fbeceb; }
 
     .pick { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 9px 12px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); font-weight: 600; }
     .pick:hover { border-color: var(--cobalt); color: var(--cobalt); }
@@ -323,10 +408,8 @@ export class AnnotatorPanel extends LitElement {
     .remove { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgb(28 35 48 / 0.72); color: #fff; opacity: 0; }
     .card:hover .remove, .remove:focus-visible { opacity: 1; }
     .remove:hover { background: var(--danger); }
-    .about { padding: 8px 2px 6px; min-width: 0; }
-    .site { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+    .site { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 8px 2px 6px; color: var(--muted); font-size: 12px; }
     .site img { width: 14px; height: 14px; }
-    .label { display: block; margin-top: 2px; font: 12px/1.4 ui-monospace, 'SF Mono', Menlo, monospace; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     textarea { display: block; width: 100%; resize: vertical; min-height: 40px; padding: 7px 8px; border-radius: 6px; border: 1px solid var(--line); background: #fbfbfc; color: var(--ink); font: inherit; }
     textarea:focus { outline: none; border-color: var(--cobalt); background: #fff; }
 

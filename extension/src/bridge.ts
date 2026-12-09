@@ -8,11 +8,12 @@ import { execute } from './commands'
 export type BridgeStatus = 'connecting' | 'live' | 'reconnecting' | 'expired' | 'closed'
 
 export interface Bridge {
-  link: string
   putSnips(snips: Snip[]): Promise<void>
   putSnipImage(snipId: string, png: Uint8Array): Promise<void>
   putSnipStyles(snipId: string, styles: SnipStyles): Promise<void>
-  rotateLink(): Promise<string>
+  /** Freezes the picks into a bucket with its own agent link. */
+  createBucket(title: string, snips: Snip[]): Promise<{ bucketId: string; link: string }>
+  revokeBucket(bucketId: string): Promise<void>
   close(): void
 }
 
@@ -21,7 +22,7 @@ const RECONNECT_DELAY_MS = 2000
 export async function openBridge(serverUrl: string, onStatus: (status: BridgeStatus) => void): Promise<Bridge> {
   const client = createClient(PanelService, createConnectTransport({ baseUrl: serverUrl, useBinaryFormat: true }))
   onStatus('connecting')
-  const { panelSecret, link } = await client.openSession({})
+  const { panelSecret } = await client.openSession({})
   const headers = { Authorization: `Bearer ${panelSecret}` }
   const abort = new AbortController()
 
@@ -52,7 +53,6 @@ export async function openBridge(serverUrl: string, onStatus: (status: BridgeSta
   void subscribeLoop()
 
   return {
-    link,
     putSnips: async (snips) => {
       await client.putSnips({ snips }, { headers })
     },
@@ -62,7 +62,13 @@ export async function openBridge(serverUrl: string, onStatus: (status: BridgeSta
     putSnipStyles: async (snipId, styles) => {
       await client.putSnipStyles({ snipId, styles }, { headers })
     },
-    rotateLink: async () => (await client.rotateLink({}, { headers })).link,
+    createBucket: async (title, snips) => {
+      const { bucketId, link } = await client.createBucket({ title, snips }, { headers })
+      return { bucketId, link }
+    },
+    revokeBucket: async (bucketId) => {
+      await client.revokeBucket({ bucketId }, { headers })
+    },
     close: () => abort.abort(),
   }
 }
