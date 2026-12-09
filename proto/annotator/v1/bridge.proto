@@ -15,17 +15,23 @@ service PanelService {
   rpc OpenSession(OpenSessionRequest) returns (OpenSessionResponse);
   rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
   rpc Complete(CompleteRequest) returns (CompleteResponse);
+  // The panel's picks not yet sent.
   rpc PutSnips(PutSnipsRequest) returns (PutSnipsResponse);
   // The image of a snip, captured the moment the user picked it.
   rpc PutSnipImage(PutSnipImageRequest) returns (PutSnipImageResponse);
   // The styles of a snip, read the moment the user picked it.
   rpc PutSnipStyles(PutSnipStylesRequest) returns (PutSnipStylesResponse);
-  rpc RotateLink(RotateLinkRequest) returns (RotateLinkResponse);
+  // Freezes the given picks into a bucket with its own agent link. Empty snips
+  // give a link that only drives the browser.
+  rpc CreateBucket(CreateBucketRequest) returns (CreateBucketResponse);
+  // Kills one bucket's link; its picks' images and styles go with it.
+  rpc RevokeBucket(RevokeBucketRequest) returns (RevokeBucketResponse);
 }
 
-// Called by agents. Auth: `Authorization: Bearer <link_token>`.
+// Called by agents. Auth: `Authorization: Bearer <link_token>`, the token of
+// one bucket's link. Every call sees only that bucket's snips.
 service AgentService {
-  // Snips the user picked, across every site, plus whether the panel is open.
+  // The picks in this link's bucket, plus whether the panel is open.
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
   // Computed styles of a snip's element and everything inside it, plus the CSS
   // variables and web fonts it uses, as they were when the user picked it.
@@ -42,16 +48,28 @@ message OpenSessionRequest {}
 
 message OpenSessionResponse {
   string panel_secret = 1;
-  string link = 2;
+  reserved 2;
+  reserved "link";
 }
 
 message SubscribeRequest {}
 
-message RotateLinkRequest {}
-
-message RotateLinkResponse {
-  string link = 1;
+message CreateBucketRequest {
+  // Names the task; GetSession returns it.
+  string title = 1;
+  repeated Snip snips = 2;
 }
+
+message CreateBucketResponse {
+  string bucket_id = 1;
+  string link = 2;
+}
+
+message RevokeBucketRequest {
+  string bucket_id = 1;
+}
+
+message RevokeBucketResponse {}
 
 message Snip {
   string id = 1;
@@ -145,6 +163,8 @@ message GetSessionRequest {}
 message GetSessionResponse {
   bool panel_connected = 1;
   repeated Snip snips = 2;
+  // The bucket's title, set by the panel when the user copied the link.
+  string title = 3;
 }
 
 message Tab {

@@ -38,12 +38,12 @@ export const HOME_HTML = `<!doctype html>
   <ol>
     <li>Unzip the download.</li>
     <li>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and pick the unzipped folder.</li>
-    <li>Click the extension icon: the side panel opens with a session link.</li>
-    <li>Click <strong>Pick elements on this tab</strong>, click what you want and add a comment to each. Pick on as many sites as you like.</li>
-    <li>Give the link to your agent. It returns instructions the agent follows on its own.</li>
+    <li>Click the extension icon to open the side panel.</li>
+    <li>Click <strong>Pick element</strong>, click what you want and add a comment to each. Pick on as many sites as you like.</li>
+    <li>Click <strong>Copy for agent</strong> and paste it to your agent. Each copy is a new link holding the picks you had, then the panel clears, so your next picks go to your next agent. The link returns instructions the agent follows on its own.</li>
   </ol>
 
-  <p class="muted">The link works only while the side panel is open, and <strong>New link</strong> revokes it. Source and docs: <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
+  <p class="muted">A link works only while the side panel is open, and <strong>Revoke</strong> in the panel's Sent list kills one link. Source and docs: <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
 </main>
 </body>
 </html>

@@ -1,7 +1,8 @@
 // One bridge session: owned by a side panel (its secret), reachable by agents
-// through its link. An agent call becomes a Command on the panel's Subscribe
-// stream; the panel's Complete resolves it. State lives in memory except
-// images, which go to this object's SQLite storage.
+// through bucket links. Each bucket is a batch of picks the user sent to one
+// agent, with its own link secret. An agent call becomes a Command on the
+// panel's Subscribe stream; the panel's Complete resolves it. State lives in
+// memory except images, which go to this object's SQLite storage.
 
 import { DurableObject } from 'cloudflare:workers'
 import { create } from '@bufbuild/protobuf'
@@ -78,15 +79,24 @@ interface Waiter {
   reject(error: ConnectError): void
 }
 
+/** A batch of picks the user sent to one agent; its secret is that agent's link. */
+interface Bucket {
+  secret: string
+  title: string
+  snips: Snip[]
+}
+
 function wrongOutcome(): ConnectError {
   return new ConnectError('the side panel answered with a result for a different command', Code.Internal)
 }
 
 export class SessionObject extends DurableObject<Env> {
   private panelSecret: string | undefined
-  private linkSecret: string | undefined
-  private snips: Snip[] = []
-  /** Styles of each snip, by snip id; removed with the snip. */
+  /** The panel's picks not yet sent. */
+  private drafts: Snip[] = []
+  /** By bucket id. */
+  private readonly buckets = new Map<string, Bucket>()
+  /** Styles of each snip, by snip id; dropped once no draft or bucket holds the snip. */
   private styles = new Map<string, SnipStyles>()
   private panel: { queue: CommandQueue; generation: number } | undefined
   private generation = 0
@@ -117,10 +127,8 @@ export class SessionObject extends DurableObject<Env> {
       },
       putSnips: (request, context) => {
         this.authorizePanel(context)
-        this.snips = request.snips
-        const kept = new Set(this.snips.map((snip) => snip.id))
-        for (const id of this.blobIds('snip_chunks')) if (!kept.has(id)) this.deleteBlob('snip_chunks', id)
-        for (const id of this.styles.keys()) if (!kept.has(id)) this.styles.delete(id)
+        this.drafts = request.snips
+        this.collect()
         return {}
       },
       putSnipImage: (request, context) => {
@@ -137,26 +145,34 @@ export class SessionObject extends DurableObject<Env> {
         this.styles.set(request.snipId, request.styles)
         return {}
       },
-      rotateLink: (_request, context) => {
+      createBucket: (request, context) => {
         this.authorizePanel(context)
-        this.linkSecret = randomSecret()
-        return { link: this.linkUrl() }
+        const bucketId = crypto.randomUUID()
+        const bucket = { secret: randomSecret(), title: request.title, snips: request.snips }
+        this.buckets.set(bucketId, bucket)
+        return { bucketId, link: this.linkUrl(bucket) }
+      },
+      revokeBucket: (request, context) => {
+        this.authorizePanel(context)
+        if (!this.buckets.delete(request.bucketId)) throw new ConnectError('no bucket with that id', Code.NotFound)
+        this.collect()
+        return {}
       },
     })
     router.service(AgentService, {
       getSession: (_request, context) => {
-        this.authorizeAgent(context)
+        const bucket = this.authorizeAgent(context)
         const withImage = new Set(this.blobIds('snip_chunks'))
-        const snips = this.snips.map((snip) => ({
+        const snips = bucket.snips.map((snip) => ({
           ...snip,
-          imageUrl: withImage.has(snip.id) ? `${this.linkUrl()}/snips/${snip.id}.png` : '',
+          imageUrl: withImage.has(snip.id) ? `${this.linkUrl(bucket)}/snips/${snip.id}.png` : '',
           hasStyles: this.styles.has(snip.id),
         }))
-        return { panelConnected: this.panel !== undefined, snips }
+        return { panelConnected: this.panel !== undefined, title: bucket.title, snips }
       },
       getSnipStyles: (request, context) => {
-        this.authorizeAgent(context)
-        const styles = this.styles.get(request.snipId)
+        const bucket = this.authorizeAgent(context)
+        const styles = bucket.snips.some((snip) => snip.id === request.snipId) ? this.styles.get(request.snipId) : undefined
         if (!styles) throw new ConnectError('no styles for that snipId; check hasStyles in GetSession', Code.NotFound)
         return { styles }
       },
@@ -183,11 +199,11 @@ export class SessionObject extends DurableObject<Env> {
         return outcome.value
       },
       screenshot: async (request, context) => {
-        this.authorizeAgent(context)
+        const bucket = this.authorizeAgent(context)
         const outcome = await this.dispatch({ case: 'screenshot', value: request })
         if (outcome.case !== 'screenshot') throw wrongOutcome()
         const id = this.storeShot(outcome.value.png)
-        return { url: `${this.linkUrl()}/shots/${id}.png`, width: outcome.value.width, height: outcome.value.height }
+        return { url: `${this.linkUrl(bucket)}/shots/${id}.png`, width: outcome.value.width, height: outcome.value.height }
       },
     })
     this.handlers = new Map(router.handlers.map((handler) => [handler.requestPath, createFetchHandler(handler)]))
@@ -202,13 +218,13 @@ export class SessionObject extends DurableObject<Env> {
 
     const [, link, kind, id] = /^\/s\/([^/]+)(?:\/(shots|snips)\/([0-9a-f-]+)\.png)?$/.exec(url.pathname) ?? []
     const token = link ? parseToken(link) : undefined
-    if (!token || !this.linkSecret || !sameSecret(token.secret, this.linkSecret)) {
-      return new Response('unknown or revoked link', { status: 404 })
-    }
+    const bucket = token ? this.bucketFor(token.secret) : undefined
+    if (!bucket) return new Response('unknown or revoked link', { status: 404 })
     if (!kind || !id) {
       return new Response(renderGuide(this.origin, link ?? ''), { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } })
     }
-    const png = this.readBlob(kind === 'shots' ? 'shot_chunks' : 'snip_chunks', id)
+    const inBucket = kind === 'shots' || bucket.snips.some((snip) => snip.id === id)
+    const png = inBucket ? this.readBlob(kind === 'shots' ? 'shot_chunks' : 'snip_chunks', id) : undefined
     return png ? new Response(png, { headers: { 'Content-Type': 'image/png' } }) : new Response('unknown image', { status: 404 })
   }
 
@@ -216,22 +232,33 @@ export class SessionObject extends DurableObject<Env> {
     if (this.panel) return
     // Gone past the grace, or this object restarted and lost the session.
     this.panelSecret = undefined
-    this.linkSecret = undefined
-    this.snips = []
+    this.drafts = []
+    this.buckets.clear()
     this.styles.clear()
     await this.ctx.storage.deleteAll()
   }
 
-  private open(): { panelSecret: string; link: string } {
+  private open(): { panelSecret: string } {
     if (this.panelSecret) throw new ConnectError('session already open', Code.AlreadyExists)
     this.panelSecret = randomSecret()
-    this.linkSecret = randomSecret()
     this.detached()
-    return { panelSecret: `${this.ctx.id.toString()}.${this.panelSecret}`, link: this.linkUrl() }
+    return { panelSecret: `${this.ctx.id.toString()}.${this.panelSecret}` }
   }
 
-  private linkUrl(): string {
-    return `${this.origin}/s/${this.ctx.id.toString()}.${this.linkSecret ?? ''}`
+  private linkUrl(bucket: Bucket): string {
+    return `${this.origin}/s/${this.ctx.id.toString()}.${bucket.secret}`
+  }
+
+  private bucketFor(secret: string): Bucket | undefined {
+    for (const bucket of this.buckets.values()) if (sameSecret(secret, bucket.secret)) return bucket
+    return undefined
+  }
+
+  /** Drops the images and styles of snips that no draft or bucket holds. */
+  private collect(): void {
+    const kept = new Set([...this.drafts, ...Array.from(this.buckets.values(), (b) => b.snips).flat()].map((snip) => snip.id))
+    for (const id of this.blobIds('snip_chunks')) if (!kept.has(id)) this.deleteBlob('snip_chunks', id)
+    for (const id of this.styles.keys()) if (!kept.has(id)) this.styles.delete(id)
   }
 
   private authorizePanel(context: HandlerContext): void {
@@ -241,11 +268,12 @@ export class SessionObject extends DurableObject<Env> {
     }
   }
 
-  private authorizeAgent(context: HandlerContext): void {
+  /** The caller's bucket. */
+  private authorizeAgent(context: HandlerContext): Bucket {
     const token = bearer(context.requestHeader)
-    if (!token || !this.linkSecret || !sameSecret(token.secret, this.linkSecret)) {
-      throw new ConnectError('unknown or revoked link', Code.Unauthenticated)
-    }
+    const bucket = token ? this.bucketFor(token.secret) : undefined
+    if (!bucket) throw new ConnectError('unknown or revoked link', Code.Unauthenticated)
+    return bucket
   }
 
   /** Marks the panel gone and schedules the session's end. */
