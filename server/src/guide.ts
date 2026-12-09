@@ -13,6 +13,9 @@ The user picked elements ("snips") on one or more sites; you can read them and
 drive any tab with the Chrome DevTools Protocol (CDP). Calls fail with
 \`unavailable\` while the side panel is closed.
 
+These are the snips the user gave you; other agents get their own links with
+their own snips.
+
 Every call is a ConnectRPC unary call: \`POST\` JSON, \`Authorization: Bearer ${linkToken}\`.
 Field names are camelCase. Errors come back as \`{"code": "...", "message": "..."}\`.
 
