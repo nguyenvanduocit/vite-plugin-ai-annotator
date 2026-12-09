@@ -1,3 +1,14 @@
+## [3.5.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.4.4...v3.5.0) (2026-12-09)
+
+### Features
+
+* **server:** add browser bridge with Rust server and Chrome side panel ([14275dd](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/14275ddfe954d4e2b24f2d6509727c0c05b36357))
+* **server:** point the extension at the deployed bridge ([6b6871d](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/6b6871d322a2c1c16238cfbccf4424a9f36acf8e))
+
+### Bug Fixes
+
+* **server:** cap screenshot memory across all sessions ([786136a](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/786136a0f1caaf08a00e33056f860c754eee557d))
+
 ## [3.4.4](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.4.3...v3.4.4) (2026-12-08)
 
 ### Bug Fixes
