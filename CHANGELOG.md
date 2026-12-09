@@ -1,3 +1,9 @@
+## [3.7.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.6.1...v3.7.0) (2026-12-09)
+
+### Features
+
+* **server:** serve a home page at the bridge root ([da2bd51](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/da2bd51213dcffd6a9a43ea1805a88d1e3aec0be))
+
 ## [3.6.1](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.6.0...v3.6.1) (2026-12-09)
 
 ## [3.6.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.5.0...v3.6.0) (2026-12-09)
