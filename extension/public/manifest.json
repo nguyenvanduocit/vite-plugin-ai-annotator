@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "AI Annotator",
+  "version": "0.1.0",
+  "description": "Point at elements on any site and give an agent a live link to drive your browser.",
+  "permissions": ["sidePanel", "debugger", "tabs", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": { "default_title": "AI Annotator" }
+}

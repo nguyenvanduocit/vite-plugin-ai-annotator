@@ -9,4 +9,5 @@ dist/
 *~
 .vscode/
 .idea/
-.claude/
+.claude/extension/dist/
+server/target/
