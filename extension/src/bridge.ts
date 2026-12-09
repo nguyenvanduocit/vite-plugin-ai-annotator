@@ -2,7 +2,7 @@
 // stream alive, run each command and send back its outcome.
 import { Code, ConnectError, createClient } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
-import { PanelService, type Snip } from './gen/annotator/v1/bridge_pb'
+import { PanelService, type Snip } from '../../gen/annotator/v1/bridge_pb'
 import { execute } from './commands'
 
 export type BridgeStatus = 'connecting' | 'live' | 'reconnecting' | 'expired' | 'closed'

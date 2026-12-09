@@ -181,29 +181,31 @@ Flow (`sendToNewPaseoAgent` in `src/paseo.ts`), triggered by `paseo:send {elemen
 - One send at a time, one agent per item: the button is disabled while a send runs (`paseoSending`), and once the agent starts the toolbar deselects exactly the elements it sent (`collectFeedback().selected`). Elements picked during the send stay selected; a failed send keeps everything for a retry.
 - The Paseo prompt has no `DELETE /feedback` step: `DELETE` clears the whole browser selection, so an agent finishing would wipe what the user selected for the next agent.
 
-## Browser bridge (Chrome extension + Rust server)
+## Browser bridge (Chrome extension + Cloudflare Worker)
 
 Point at elements on **any** site and hand an agent a link that drives your live Chrome. Separate from the Vite plugin; nothing in `src/` depends on it.
 
 ```
 proto/annotator/v1/bridge.proto   Contract (buf lint STANDARD). PanelService = extension, AgentService = agents
-server/                           Rust (connectrpc + axum). Sessions in memory, no database
+gen/                              TS generated from the proto, shared by server/ and extension/
+server/                           Cloudflare Worker (connect-es). One Durable Object per session (src/session.ts)
 extension/                        Chrome MV3 side panel (Lit). Picker reuses src/annotator/inspection.ts + src/utils/xpath.ts
 ```
 
 ```bash
-cd server && cargo run                      # needs `buf` on PATH (build.rs runs `buf build`; no protoc)
-bun run gen:proto                           # regenerate extension/src/gen after changing the proto
+bun run gen:proto                           # regenerate gen/ after changing the proto (needs `buf`)
+bun run deploy:server                       # wrangler deploy -> https://annotator-bridge.aiocean.io
+cd server && bunx wrangler dev --port 8799  # local Worker (8787 is taken by another local service)
 bun run build:extension                     # -> extension/dist, load unpacked in chrome://extensions
 ```
 
-- Flow: side panel `OpenSession` → keeps `Subscribe` (server stream) open → agent calls `AgentService` with `Authorization: Bearer <link token>` → server pushes a `Command` to the panel → panel runs it (`chrome.tabs` / `chrome.debugger` CDP) → `Complete` answers the agent
-- The link `GET /s/<token>` returns a markdown guide with ready `curl` calls; agents need nothing but HTTP + JSON
-- Agents get full control (any CDP method, any tab). The link dies when the panel closes (60 s grace for reloads) and "New link" revokes it
-- Env: `ANNOTATOR_BRIDGE_ADDR` (default `127.0.0.1:7319`), `ANNOTATOR_BRIDGE_PUBLIC_URL` (base URL put in links)
-- Public by design: anyone can open a session; the link token is the per-share key. Memory is bounded by 1000 sessions and 512 MB of screenshots in total (oldest dropped first)
-- Deployed at `https://annotator-bridge.aiocean.io` (the extension's default server): `macmini-kiot`, files in `~/services/annotator-bridge/`, LaunchAgents `io.aiocean.annotator-bridge` (server on `127.0.0.1:7319`) and `io.aiocean.annotator-bridge.tunnel` (Cloudflare tunnel `annotator-bridge`), logs in `~/Library/Logs/annotator-bridge/`. Redeploy: `cargo build --release` here (both arm64 macOS; `buf` is not on the mini), `scp` the binary to `~/services/annotator-bridge/annotator-bridge`, then `launchctl kickstart -k gui/$(id -u)/io.aiocean.annotator-bridge` on the mini
-- `cloudflared tunnel route dns` uses the zone of `~/.cloudflared/cert.pem` (`aiocean.io`): a hostname in another zone becomes `<name>.aiocean.io`. `annotator.aiocean.io` is the landing page
+- Flow: side panel `OpenSession` → keeps `Subscribe` (server stream) open → agent calls `AgentService` with `Authorization: Bearer <link token>` → the session object pushes a `Command` onto the stream → panel runs it (`chrome.tabs` / `chrome.debugger` CDP) → `Complete` answers the agent
+- Tokens are `<session id>.<secret>`: the Worker routes on the Durable Object id, the object checks the secret. The link `GET /s/<token>` returns a markdown guide with ready `curl` calls
+- Agents get full control (any CDP method, any tab). The link dies when the panel closes (60 s grace, then an alarm wipes the session) and "New link" revokes it
+- Public by design: anyone can open a session; the link token is the per-share key
+- Session state lives in the object's memory; screenshots go to its SQLite storage in 1.5 MB chunks (rows max out at 2 MB), last 50 per session. A deploy restarts objects, so open panels show "expired" and reconnect
+- `enable_request_signal` makes a closed panel's stream abort at once, so `panelConnected` flips within a second
+- Domain: Worker route `annotator-bridge.aiocean.io/*` on zone `aiocean.io` over an existing proxied DNS record. `annotator.aiocean.io` is the landing page. The wrangler login has `zone (read)` only: it cannot create or delete DNS records
 - The picker bundle must stay dependency-light (it is injected into every page you pick on): it imports `extension/src/protocol.ts`, never zod
 
 ## Gotchas

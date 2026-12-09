@@ -11,7 +11,7 @@ import {
   type Command,
   type CompleteRequest,
   type Tab,
-} from './gen/annotator/v1/bridge_pb'
+} from '../../gen/annotator/v1/bridge_pb'
 
 type Outcome = CompleteRequest['result']
 
