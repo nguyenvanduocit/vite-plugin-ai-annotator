@@ -1,3 +1,9 @@
+## [3.8.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.7.0...v3.8.0) (2026-12-09)
+
+### Features
+
+* **toolbar:** capture each pick and show picks as image cards ([0d0dcb2](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/0d0dcb2eb706a3bdc7fde7ee52729f7005ec244a))
+
 ## [3.7.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.6.1...v3.7.0) (2026-12-09)
 
 ### Features
