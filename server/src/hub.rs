@@ -22,6 +22,9 @@ const DETACHED_GRACE: Duration = Duration::from_secs(60);
 const MAX_SESSIONS: usize = 1000;
 /// Screenshots kept per session; older ones stop resolving.
 const MAX_SHOTS: usize = 50;
+/// Screenshot bytes kept across all sessions; the oldest go first. Bounds RAM
+/// on a public server where anyone can open sessions.
+const MAX_SHOT_BYTES: usize = 512 * 1024 * 1024;
 
 #[derive(Default)]
 pub struct Hub {
@@ -35,6 +38,30 @@ struct State {
     /// Link token -> panel secret.
     links: HashMap<String, String>,
     next_generation: u64,
+    /// Every stored screenshot, oldest first, as (panel secret, shot id).
+    shot_order: VecDeque<(String, String)>,
+    shot_bytes: usize,
+}
+
+impl State {
+    /// Drops one screenshot everywhere it is tracked.
+    fn drop_shot(&mut self, secret: &str, id: &str) {
+        self.shot_order.retain(|(owner, shot_id)| !(owner == secret && shot_id == id));
+        let Some(session) = self.sessions.get_mut(secret) else { return };
+        if let Some(index) = session.shots.iter().position(|(shot_id, _)| shot_id == id)
+            && let Some((_, png)) = session.shots.remove(index)
+        {
+            self.shot_bytes -= png.len();
+        }
+    }
+
+    fn drop_session(&mut self, secret: &str) {
+        if let Some(session) = self.sessions.remove(secret) {
+            self.links.remove(&session.link);
+            self.shot_bytes -= session.shots.iter().map(|(_, png)| png.len()).sum::<usize>();
+            self.shot_order.retain(|(owner, _)| owner != secret);
+        }
+    }
 }
 
 struct Session {
@@ -201,10 +228,24 @@ impl Hub {
     pub fn store_shot(&self, link: &str, png: Bytes) -> Result<String, ConnectError> {
         let id = token::generate()?;
         let mut state = self.lock()?;
-        let session = session_by_link(&mut state, link)?;
+        let secret = state
+            .links
+            .get(link)
+            .cloned()
+            .ok_or_else(|| ConnectError::unauthenticated("unknown or revoked link"))?;
+        let session = session_mut(&mut state, &secret)?;
+        let size = png.len();
         session.shots.push_back((id.clone(), png));
-        while session.shots.len() > MAX_SHOTS {
-            session.shots.pop_front();
+        let over_limit = session.shots.len() > MAX_SHOTS;
+        let oldest = session.shots.front().map(|(id, _)| id.clone()).filter(|_| over_limit);
+        state.shot_bytes += size;
+        state.shot_order.push_back((secret.clone(), id.clone()));
+        if let Some(oldest) = oldest {
+            state.drop_shot(&secret, &oldest);
+        }
+        while state.shot_bytes > MAX_SHOT_BYTES {
+            let Some((owner, shot_id)) = state.shot_order.front().cloned() else { break };
+            state.drop_shot(&owner, &shot_id);
         }
         Ok(id)
     }
@@ -223,15 +264,14 @@ impl Hub {
     pub fn reap(&self) {
         let Ok(mut state) = self.lock() else { return };
         let now = Instant::now();
-        let expired: Vec<(String, String)> = state
+        let expired: Vec<String> = state
             .sessions
             .iter()
             .filter(|(_, s)| s.detached_since.is_some_and(|t| now.duration_since(t) > DETACHED_GRACE))
-            .map(|(secret, s)| (secret.clone(), s.link.clone()))
+            .map(|(secret, _)| secret.clone())
             .collect();
-        for (secret, link) in expired {
-            state.sessions.remove(&secret);
-            state.links.remove(&link);
+        for secret in expired {
+            state.drop_session(&secret);
         }
     }
 }
