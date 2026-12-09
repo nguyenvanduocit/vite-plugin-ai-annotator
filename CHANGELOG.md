@@ -1,3 +1,9 @@
+## [3.9.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.8.0...v3.9.0) (2026-12-09)
+
+### Features
+
+* **toolbar:** save each pick's computed styles for agents ([25864a2](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/commit/25864a2e62b590b6b8c6d8ad785fdc116e673e7f))
+
 ## [3.8.0](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/compare/v3.7.0...v3.8.0) (2026-12-09)
 
 ### Features
