@@ -4,7 +4,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from 'lit'
 import { customElement, state } from 'lit/decorators.js'
 import { create } from '@bufbuild/protobuf'
 import { z } from 'zod'
-import { SnipSchema, type Snip } from '../../gen/annotator/v1/bridge_pb'
+import { SnipSchema, SnipStylesSchema, type Snip } from '../../gen/annotator/v1/bridge_pb'
 import { openBridge, type Bridge, type BridgeStatus } from './bridge'
 import { captureElement } from './capture'
 import { detachAll } from './commands'
@@ -109,7 +109,16 @@ export class AnnotatorPanel extends LitElement {
     })
     const { url, title, label, selector, xpath, outerHtml, rect } = picked
     this.setSnips([...this.snips, create(SnipSchema, { id, tabId, url, title, label, selector, xpath, outerHtml, rect })])
-    if (!image) return
+    await Promise.all([this.uploadStyles(id, picked.styles), image && this.uploadImage(id, image)])
+  }
+
+  private async uploadStyles(id: string, styles: z.infer<typeof PickedSchema>['styles']): Promise<void> {
+    await this.bridge
+      ?.putSnipStyles(id, create(SnipStylesSchema, styles))
+      .catch((error: unknown) => console.error('[annotator] styles upload failed', error))
+  }
+
+  private async uploadImage(id: string, image: Blob): Promise<void> {
     this.images = new Map(this.images).set(id, URL.createObjectURL(image))
     const png = new Uint8Array(await image.arrayBuffer())
     await this.bridge?.putSnipImage(id, png).catch((error: unknown) => console.error('[annotator] image upload failed', error))

@@ -12,6 +12,30 @@ export interface Rect {
   height: number
 }
 
+/** One element's styles; children follow the element order of its outerHtml. */
+export interface StyleNodeData {
+  tag: string
+  style: Record<string, string>
+  before?: Record<string, string>
+  after?: Record<string, string>
+  children: StyleNodeData[]
+}
+
+export interface PickedFont {
+  family: string
+  weight: string
+  style: string
+  src: string
+}
+
+export interface PickedStyles {
+  root: StyleNodeData
+  variables: Record<string, string>
+  fonts: PickedFont[]
+  stylesheets: string[]
+  omittedNodes: number
+}
+
 /**
  * Sent when the user clicks an element. The panel answers once it has
  * captured the visible tab, so the picker can hide its overlay meanwhile.
@@ -29,6 +53,7 @@ export interface Picked {
   /** Position in the viewport, in CSS pixels: what the capture is cropped to. */
   viewport: Rect
   devicePixelRatio: number
+  styles: PickedStyles
 }
 
 export function isMessage(message: unknown, type: string): boolean {

@@ -2,7 +2,7 @@
 // stream alive, run each command and send back its outcome.
 import { Code, ConnectError, createClient } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
-import { PanelService, type Snip } from '../../gen/annotator/v1/bridge_pb'
+import { PanelService, type Snip, type SnipStyles } from '../../gen/annotator/v1/bridge_pb'
 import { execute } from './commands'
 
 export type BridgeStatus = 'connecting' | 'live' | 'reconnecting' | 'expired' | 'closed'
@@ -11,6 +11,7 @@ export interface Bridge {
   link: string
   putSnips(snips: Snip[]): Promise<void>
   putSnipImage(snipId: string, png: Uint8Array): Promise<void>
+  putSnipStyles(snipId: string, styles: SnipStyles): Promise<void>
   rotateLink(): Promise<string>
   close(): void
 }
@@ -57,6 +58,9 @@ export async function openBridge(serverUrl: string, onStatus: (status: BridgeSta
     },
     putSnipImage: async (snipId, png) => {
       await client.putSnipImage({ snipId, png }, { headers })
+    },
+    putSnipStyles: async (snipId, styles) => {
+      await client.putSnipStyles({ snipId, styles }, { headers })
     },
     rotateLink: async () => (await client.rotateLink({}, { headers })).link,
     close: () => abort.abort(),

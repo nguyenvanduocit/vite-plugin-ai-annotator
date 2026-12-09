@@ -26,6 +26,23 @@ Each snip has \`tabId\`, \`url\`, \`title\`, \`label\`, \`selector\`, \`xpath\`,
 the user wants), \`outerHtml\` (capped), \`rect\` and \`imageUrl\`: a PNG of the element exactly as
 the user saw it when picking. Look at it first.
 
+### Styles of a snip
+
+When a snip has \`hasStyles: true\`, its styles were read the moment the user picked it, so
+they hold even after the page changes:
+
+\`\`\`sh
+${call('GetSnipStyles', '{"snipId": "..."}')}
+\`\`\`
+
+\`styles.root\` is a tree of the element and everything inside it, in the same order as the
+elements of \`outerHtml\`. Each node has \`tag\` (\`div.card\`), \`style\` (computed values; values
+equal to the default, and inherited ones equal to the parent's, are left out), and \`before\` /
+\`after\` for pseudo-elements with content. \`variables\` holds the CSS custom properties resolved
+at the element, \`fonts\` the web fonts in use with their \`@font-face\` \`src\` (empty when the
+stylesheet is cross-origin), \`stylesheets\` the page's stylesheet URLs. \`omittedNodes\` > 0
+means the tree was cut; read the rest live with CDP.
+
 ## 2. See it
 
 \`\`\`sh
@@ -46,7 +63,7 @@ ${call('Cdp', '{"tabId": 123, "method": "Runtime.evaluate", "paramsJson": "{\\"e
 
 Useful methods for cloning a UI:
 
-- \`Runtime.evaluate\` with \`returnByValue: true\`: read computed styles, DOM, fonts, CSS variables
+- \`Runtime.evaluate\` with \`returnByValue: true\`: read the live DOM, styles after an interaction
 - \`CSS.getComputedStyleForNode\`, \`DOM.getOuterHTML\` (call \`DOM.enable\` / \`CSS.enable\` first)
 - \`Emulation.setDeviceMetricsOverride\`: responsive widths
 - \`CSS.forcePseudoState\`: \`:hover\` / \`:focus\` states
