@@ -1,0 +1,165 @@
+syntax = "proto3";
+
+package annotator.v1;
+
+// The bridge between agents and a Chrome side panel.
+//
+// The side panel opens a session and keeps a Subscribe stream open. Agents hold
+// the session's link token and call AgentService; the server forwards each call
+// to the side panel as a Command and answers with the panel's Complete.
+// The session ends when the panel's stream stays closed past a short grace.
+
+// Called by the Chrome extension. Auth: `Authorization: Bearer <panel_secret>`
+// on every call except OpenSession.
+service PanelService {
+  rpc OpenSession(OpenSessionRequest) returns (OpenSessionResponse);
+  rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
+  rpc Complete(CompleteRequest) returns (CompleteResponse);
+  rpc PutSnips(PutSnipsRequest) returns (PutSnipsResponse);
+  rpc RotateLink(RotateLinkRequest) returns (RotateLinkResponse);
+}
+
+// Called by agents. Auth: `Authorization: Bearer <link_token>`.
+service AgentService {
+  // Snips the user picked, across every site, plus whether the panel is open.
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  rpc ListTabs(ListTabsRequest) returns (ListTabsResponse);
+  rpc OpenTab(OpenTabRequest) returns (OpenTabResponse);
+  // Any Chrome DevTools Protocol method on a tab: navigate, click, type, evaluate, emulate...
+  rpc Cdp(CdpRequest) returns (CdpResponse);
+  // PNG of a tab, an element (selector) or the full page; returned as a URL.
+  rpc Screenshot(ScreenshotRequest) returns (ScreenshotResponse);
+}
+
+message OpenSessionRequest {}
+
+message OpenSessionResponse {
+  string panel_secret = 1;
+  string link = 2;
+}
+
+message SubscribeRequest {}
+
+message RotateLinkRequest {}
+
+message RotateLinkResponse {
+  string link = 1;
+}
+
+message Snip {
+  string id = 1;
+  int32 tab_id = 2;
+  string url = 3;
+  string title = 4;
+  string selector = 5;
+  string xpath = 6;
+  string comment = 7;
+  string outer_html = 8;
+  Rect rect = 9;
+}
+
+message Rect {
+  double x = 1;
+  double y = 2;
+  double width = 3;
+  double height = 4;
+}
+
+// Replaces the session's snips with the panel's current list.
+message PutSnipsRequest {
+  repeated Snip snips = 1;
+}
+
+message PutSnipsResponse {}
+
+message GetSessionRequest {}
+
+message GetSessionResponse {
+  bool panel_connected = 1;
+  repeated Snip snips = 2;
+}
+
+message Tab {
+  int32 id = 1;
+  string url = 2;
+  string title = 3;
+  bool active = 4;
+}
+
+message ListTabsRequest {}
+
+message ListTabsResponse {
+  repeated Tab tabs = 1;
+}
+
+message OpenTabRequest {
+  string url = 1;
+}
+
+message OpenTabResponse {
+  Tab tab = 1;
+}
+
+message CdpRequest {
+  int32 tab_id = 1;
+  string method = 2;
+  // JSON object; empty means no params.
+  string params_json = 3;
+}
+
+message CdpResponse {
+  // JSON object returned by Chrome.
+  string result_json = 1;
+}
+
+message ScreenshotRequest {
+  int32 tab_id = 1;
+  // CSS selector of one element; empty captures the viewport.
+  string selector = 2;
+  bool full_page = 3;
+}
+
+message ScreenshotResponse {
+  string url = 1;
+  int32 width = 2;
+  int32 height = 3;
+}
+
+// Sent by the panel with the PNG; the server stores it and answers the agent
+// with a ScreenshotResponse URL.
+message ScreenshotCapture {
+  bytes png = 1;
+  int32 width = 2;
+  int32 height = 3;
+}
+
+message Keepalive {}
+
+message Command {
+  string id = 1;
+  oneof action {
+    ListTabsRequest list_tabs = 2;
+    OpenTabRequest open_tab = 3;
+    CdpRequest cdp = 4;
+    ScreenshotRequest screenshot = 5;
+    // Sent periodically so proxies keep the stream open; needs no Complete.
+    Keepalive keepalive = 6;
+  }
+}
+
+message SubscribeResponse {
+  Command command = 1;
+}
+
+message CompleteRequest {
+  string command_id = 1;
+  oneof result {
+    string error = 2;
+    ListTabsResponse list_tabs = 3;
+    OpenTabResponse open_tab = 4;
+    CdpResponse cdp = 5;
+    ScreenshotCapture screenshot = 6;
+  }
+}
+
+message CompleteResponse {}

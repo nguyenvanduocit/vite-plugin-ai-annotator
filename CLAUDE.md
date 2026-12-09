@@ -181,6 +181,31 @@ Flow (`sendToNewPaseoAgent` in `src/paseo.ts`), triggered by `paseo:send {elemen
 - One send at a time, one agent per item: the button is disabled while a send runs (`paseoSending`), and once the agent starts the toolbar deselects exactly the elements it sent (`collectFeedback().selected`). Elements picked during the send stay selected; a failed send keeps everything for a retry.
 - The Paseo prompt has no `DELETE /feedback` step: `DELETE` clears the whole browser selection, so an agent finishing would wipe what the user selected for the next agent.
 
+## Browser bridge (Chrome extension + Rust server)
+
+Point at elements on **any** site and hand an agent a link that drives your live Chrome. Separate from the Vite plugin; nothing in `src/` depends on it.
+
+```
+proto/annotator/v1/bridge.proto   Contract (buf lint STANDARD). PanelService = extension, AgentService = agents
+server/                           Rust (connectrpc + axum). Sessions in memory, no database
+extension/                        Chrome MV3 side panel (Lit). Picker reuses src/annotator/inspection.ts + src/utils/xpath.ts
+```
+
+```bash
+cd server && cargo run                      # needs `buf` on PATH (build.rs runs `buf build`; no protoc)
+bun run gen:proto                           # regenerate extension/src/gen after changing the proto
+bun run build:extension                     # -> extension/dist, load unpacked in chrome://extensions
+```
+
+- Flow: side panel `OpenSession` → keeps `Subscribe` (server stream) open → agent calls `AgentService` with `Authorization: Bearer <link token>` → server pushes a `Command` to the panel → panel runs it (`chrome.tabs` / `chrome.debugger` CDP) → `Complete` answers the agent
+- The link `GET /s/<token>` returns a markdown guide with ready `curl` calls; agents need nothing but HTTP + JSON
+- Agents get full control (any CDP method, any tab). The link dies when the panel closes (60 s grace for reloads) and "New link" revokes it
+- Env: `ANNOTATOR_BRIDGE_ADDR` (default `127.0.0.1:7319`), `ANNOTATOR_BRIDGE_PUBLIC_URL` (base URL put in links)
+- Public by design: anyone can open a session; the link token is the per-share key. Memory is bounded by 1000 sessions and 512 MB of screenshots in total (oldest dropped first)
+- Deployed at `https://annotator-bridge.aiocean.io` (the extension's default server): `macmini-kiot`, files in `~/services/annotator-bridge/`, LaunchAgents `io.aiocean.annotator-bridge` (server on `127.0.0.1:7319`) and `io.aiocean.annotator-bridge.tunnel` (Cloudflare tunnel `annotator-bridge`), logs in `~/Library/Logs/annotator-bridge/`. Redeploy: `cargo build --release` here (both arm64 macOS; `buf` is not on the mini), `scp` the binary to `~/services/annotator-bridge/annotator-bridge`, then `launchctl kickstart -k gui/$(id -u)/io.aiocean.annotator-bridge` on the mini
+- `cloudflared tunnel route dns` uses the zone of `~/.cloudflared/cert.pem` (`aiocean.io`): a hostname in another zone becomes `<name>.aiocean.io`. `annotator.aiocean.io` is the landing page
+- The picker bundle must stay dependency-light (it is injected into every page you pick on): it imports `extension/src/protocol.ts`, never zod
+
 ## Gotchas
 
 - **Two tsconfigs**: `tsconfig.json` uses `module: commonjs` (server code), `tsconfig.vite-plugin.json` uses `module: ESNext` (vite plugin needs ESM). Both needed for type generation
