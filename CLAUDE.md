@@ -204,7 +204,8 @@ bun run build:extension                     # -> extension/dist, load unpacked i
 - Tokens are `<session id>.<secret>`: the Worker routes on the Durable Object id, the object checks the secret. The link `GET /s/<token>` returns a markdown guide with ready `curl` calls
 - Agents get full control (any CDP method, any tab). The link dies when the panel closes (60 s grace, then an alarm wipes the session) and "New link" revokes it
 - Public by design: anyone can open a session; the link token is the per-share key
-- Session state lives in the object's memory; screenshots go to its SQLite storage in 1.5 MB chunks (rows max out at 2 MB), last 50 per session. A deploy restarts objects, so open panels show "expired" and reconnect
+- Picking captures the element at once: the picker hides its highlight and waits while the panel runs `chrome.tabs.captureVisibleTab` and crops to the element (`extension/src/capture.ts`; no debugger attach). The panel shows it on the pick's card and uploads it with `PutSnipImage`; `GetSession` returns it as each snip's `imageUrl`. Elements larger than the viewport are cut at its edge
+- Session state lives in the object's memory; images (agent screenshots, last 50, and one per snip, removed with the snip) go to its SQLite storage in 1.5 MB chunks (rows max out at 2 MB). A deploy restarts objects, so open panels show "Session ended" and start a new one
 - `enable_request_signal` makes a closed panel's stream abort at once, so `panelConnected` flips within a second
 - Domain: Worker route `annotator-bridge.aiocean.io/*` on zone `aiocean.io` over an existing proxied DNS record. `annotator.aiocean.io` is the landing page. The wrangler login has `zone (read)` only: it cannot create or delete DNS records
 - The picker bundle must stay dependency-light (it is injected into every page you pick on): it imports `extension/src/protocol.ts`, never zod

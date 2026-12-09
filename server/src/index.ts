@@ -43,8 +43,8 @@ export default {
       return stub ? stub.fetch(request) : unauthenticated('missing or malformed Authorization: Bearer <token>')
     }
 
-    // Link pages and screenshots: /s/<link token>[/shots/<id>.png]
-    const link = /^\/s\/([^/]+)(?:\/shots\/[0-9a-f]+\.png)?$/.exec(pathname)?.[1]
+    // Link pages and images: /s/<link token>[/shots|snips/<id>.png]
+    const link = /^\/s\/([^/]+)(?:\/(?:shots|snips)\/[0-9a-f-]+\.png)?$/.exec(pathname)?.[1]
     if (link && request.method === 'GET') {
       const token = parseToken(link)
       const stub = token && sessionStub(env, token.sessionId)

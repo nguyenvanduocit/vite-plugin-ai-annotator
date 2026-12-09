@@ -10,6 +10,7 @@ export type BridgeStatus = 'connecting' | 'live' | 'reconnecting' | 'expired' | 
 export interface Bridge {
   link: string
   putSnips(snips: Snip[]): Promise<void>
+  putSnipImage(snipId: string, png: Uint8Array): Promise<void>
   rotateLink(): Promise<string>
   close(): void
 }
@@ -53,6 +54,9 @@ export async function openBridge(serverUrl: string, onStatus: (status: BridgeSta
     link,
     putSnips: async (snips) => {
       await client.putSnips({ snips }, { headers })
+    },
+    putSnipImage: async (snipId, png) => {
+      await client.putSnipImage({ snipId, png }, { headers })
     },
     rotateLink: async () => (await client.rotateLink({}, { headers })).link,
     close: () => abort.abort(),

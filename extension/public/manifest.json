@@ -3,7 +3,7 @@
   "name": "AI Annotator",
   "version": "0.0.0",
   "description": "Point at elements on any site and give an agent a live link to drive your browser.",
-  "permissions": ["sidePanel", "debugger", "tabs", "scripting", "storage"],
+  "permissions": ["sidePanel", "debugger", "tabs", "scripting", "storage", "favicon"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js" },
   "side_panel": { "default_path": "sidepanel.html" },
