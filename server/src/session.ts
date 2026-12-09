@@ -1,7 +1,7 @@
 // One bridge session: owned by a side panel (its secret), reachable by agents
 // through its link. An agent call becomes a Command on the panel's Subscribe
 // stream; the panel's Complete resolves it. State lives in memory except
-// screenshots, which go to this object's SQLite storage.
+// images, which go to this object's SQLite storage.
 
 import { DurableObject } from 'cloudflare:workers'
 import { create } from '@bufbuild/protobuf'
@@ -14,6 +14,7 @@ import {
   type Command,
   type CompleteRequest,
   type Snip,
+  type SnipStyles,
 } from '../../gen/annotator/v1/bridge_pb'
 import { renderGuide } from './guide'
 import { bearer, parseToken, randomSecret, sameSecret } from './token'
@@ -85,6 +86,8 @@ export class SessionObject extends DurableObject<Env> {
   private panelSecret: string | undefined
   private linkSecret: string | undefined
   private snips: Snip[] = []
+  /** Styles of each snip, by snip id; removed with the snip. */
+  private styles = new Map<string, SnipStyles>()
   private panel: { queue: CommandQueue; generation: number } | undefined
   private generation = 0
   private readonly pending = new Map<string, Waiter>()
@@ -117,6 +120,7 @@ export class SessionObject extends DurableObject<Env> {
         this.snips = request.snips
         const kept = new Set(this.snips.map((snip) => snip.id))
         for (const id of this.blobIds('snip_chunks')) if (!kept.has(id)) this.deleteBlob('snip_chunks', id)
+        for (const id of this.styles.keys()) if (!kept.has(id)) this.styles.delete(id)
         return {}
       },
       putSnipImage: (request, context) => {
@@ -124,6 +128,13 @@ export class SessionObject extends DurableObject<Env> {
         if (!request.snipId) throw new ConnectError('snipId is required', Code.InvalidArgument)
         this.deleteBlob('snip_chunks', request.snipId)
         this.writeBlob('snip_chunks', request.snipId, request.png)
+        return {}
+      },
+      putSnipStyles: (request, context) => {
+        this.authorizePanel(context)
+        if (!request.snipId) throw new ConnectError('snipId is required', Code.InvalidArgument)
+        if (!request.styles) throw new ConnectError('styles is required', Code.InvalidArgument)
+        this.styles.set(request.snipId, request.styles)
         return {}
       },
       rotateLink: (_request, context) => {
@@ -136,10 +147,18 @@ export class SessionObject extends DurableObject<Env> {
       getSession: (_request, context) => {
         this.authorizeAgent(context)
         const withImage = new Set(this.blobIds('snip_chunks'))
-        const snips = this.snips.map((snip) =>
-          withImage.has(snip.id) ? { ...snip, imageUrl: `${this.linkUrl()}/snips/${snip.id}.png` } : snip,
-        )
+        const snips = this.snips.map((snip) => ({
+          ...snip,
+          imageUrl: withImage.has(snip.id) ? `${this.linkUrl()}/snips/${snip.id}.png` : '',
+          hasStyles: this.styles.has(snip.id),
+        }))
         return { panelConnected: this.panel !== undefined, snips }
+      },
+      getSnipStyles: (request, context) => {
+        this.authorizeAgent(context)
+        const styles = this.styles.get(request.snipId)
+        if (!styles) throw new ConnectError('no styles for that snipId; check hasStyles in GetSession', Code.NotFound)
+        return { styles }
       },
       listTabs: async (request, context) => {
         this.authorizeAgent(context)
@@ -199,6 +218,7 @@ export class SessionObject extends DurableObject<Env> {
     this.panelSecret = undefined
     this.linkSecret = undefined
     this.snips = []
+    this.styles.clear()
     await this.ctx.storage.deleteAll()
   }
 

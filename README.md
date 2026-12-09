@@ -106,9 +106,11 @@ Point at elements on any site (yours or someone else's) and give an agent a link
 
 1. Download `ai-annotator-chrome-extension.zip` from the [latest release](https://github.com/nguyenvanduocit/vite-plugin-ai-annotator/releases/latest) and unzip it.
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the unzipped folder.
-3. Click the extension's toolbar icon. The side panel opens and shows a session link.
-4. Click **Pick elements on this tab**, click the elements you want, and add a comment to each. Switch tabs and pick more on other sites.
-5. Give the link to your agent. Opening it returns instructions: the agent can read your picks, take screenshots, and run any Chrome DevTools Protocol command on your tabs while the panel is open. **New link** revokes the old one.
+3. Click the extension's toolbar icon to open the side panel.
+4. Click **Pick element**, click the elements you want, and add a comment to each. Switch tabs and pick more on other sites. Esc stops picking.
+5. Click **Copy link for agent** and give the link to your agent. Opening it returns instructions. The refresh button next to it makes a new link and stops the old one.
+
+For each pick the agent gets an image of the element as you saw it, its HTML, and its computed styles together with everything inside it, the CSS variables and the web fonts, all read the moment you clicked. While the panel is open it can also take screenshots and run any Chrome DevTools Protocol command on your tabs.
 
 ## Usage
 

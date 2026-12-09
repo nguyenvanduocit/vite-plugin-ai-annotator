@@ -18,6 +18,8 @@ service PanelService {
   rpc PutSnips(PutSnipsRequest) returns (PutSnipsResponse);
   // The image of a snip, captured the moment the user picked it.
   rpc PutSnipImage(PutSnipImageRequest) returns (PutSnipImageResponse);
+  // The styles of a snip, read the moment the user picked it.
+  rpc PutSnipStyles(PutSnipStylesRequest) returns (PutSnipStylesResponse);
   rpc RotateLink(RotateLinkRequest) returns (RotateLinkResponse);
 }
 
@@ -25,6 +27,9 @@ service PanelService {
 service AgentService {
   // Snips the user picked, across every site, plus whether the panel is open.
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  // Computed styles of a snip's element and everything inside it, plus the CSS
+  // variables and web fonts it uses, as they were when the user picked it.
+  rpc GetSnipStyles(GetSnipStylesRequest) returns (GetSnipStylesResponse);
   rpc ListTabs(ListTabsRequest) returns (ListTabsResponse);
   rpc OpenTab(OpenTabRequest) returns (OpenTabResponse);
   // Any Chrome DevTools Protocol method on a tab: navigate, click, type, evaluate, emulate...
@@ -62,6 +67,41 @@ message Snip {
   string label = 10;
   // PNG of the element as the user saw it when picking; set by the server.
   string image_url = 11;
+  // GetSnipStyles has this snip's styles; set by the server.
+  bool has_styles = 12;
+}
+
+// One element of a snip, in the same order as the elements of its outer_html.
+message StyleNode {
+  // Tag and first classes, e.g. `div.card.wide`.
+  string tag = 1;
+  // Computed values, minus those equal to the property's initial value and
+  // inherited ones equal to the parent's.
+  map<string, string> style = 2;
+  // `::before` / `::after`, only when they have content.
+  map<string, string> before = 3;
+  map<string, string> after = 4;
+  repeated StyleNode children = 5;
+}
+
+// A web font the snip's elements use.
+message WebFont {
+  string family = 1;
+  string weight = 2;
+  string style = 3;
+  // The @font-face `src` with absolute URLs; empty when its stylesheet is cross-origin.
+  string src = 4;
+}
+
+message SnipStyles {
+  StyleNode root = 1;
+  // CSS custom properties as resolved at the picked element.
+  map<string, string> variables = 2;
+  repeated WebFont fonts = 3;
+  // Stylesheet URLs of the page, for rules the computed values cannot show.
+  repeated string stylesheets = 4;
+  // Elements left out past the size cap; the tree is cut there.
+  int32 omitted_nodes = 5;
 }
 
 message Rect {
@@ -84,6 +124,21 @@ message PutSnipImageRequest {
 }
 
 message PutSnipImageResponse {}
+
+message PutSnipStylesRequest {
+  string snip_id = 1;
+  SnipStyles styles = 2;
+}
+
+message PutSnipStylesResponse {}
+
+message GetSnipStylesRequest {
+  string snip_id = 1;
+}
+
+message GetSnipStylesResponse {
+  SnipStyles styles = 1;
+}
 
 message GetSessionRequest {}
 

@@ -5,6 +5,9 @@
 
 import { Z_INDEX, COLORS } from './constants'
 
+/** Set on <body> while inspecting; gives the page a crosshair cursor. */
+export const INSPECTING_CLASS = 'annotator-inspecting'
+
 export interface InspectionManager {
   enterInspectionMode(): void
   exitInspectionMode(): void
@@ -35,7 +38,7 @@ export function createInspectionManager(callbacks: InspectionCallbacks = {}): In
     inspectionStyleElement.id = 'annotator-inspection-styles'
     // Only change cursor, keep native text selection styling
     inspectionStyleElement.textContent = `
-      body.annotator-inspecting * {
+      body.${INSPECTING_CLASS} * {
         cursor: crosshair !important;
       }
       annotator-toolbar, annotator-toolbar *,
@@ -45,7 +48,7 @@ export function createInspectionManager(callbacks: InspectionCallbacks = {}): In
       }
     `
     document.head.appendChild(inspectionStyleElement)
-    document.body.classList.add('annotator-inspecting')
+    document.body.classList.add(INSPECTING_CLASS)
   }
 
   function removeInspectionStyles(): void {
@@ -53,7 +56,7 @@ export function createInspectionManager(callbacks: InspectionCallbacks = {}): In
       inspectionStyleElement.remove()
       inspectionStyleElement = null
     }
-    document.body.classList.remove('annotator-inspecting')
+    document.body.classList.remove(INSPECTING_CLASS)
   }
 
   function removeHoverHighlight(): void {
