@@ -3,6 +3,7 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit'
 import { customElement, state } from 'lit/decorators.js'
 import { create } from '@bufbuild/protobuf'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { z } from 'zod'
 import { SnipSchema, SnipStylesSchema, type Snip } from '../../gen/annotator/v1/bridge_pb'
 import { openBridge, type Bridge, type BridgeStatus } from './bridge'
@@ -189,8 +190,16 @@ export class AnnotatorPanel extends LitElement {
     try {
       const title = titleFor(this.snips)
       const snips = this.snips
-      const { bucketId, link } = await this.bridge.createBucket(title, snips)
-      this.sent = [{ id: bucketId, title, link, count: snips.length }, ...this.sent]
+      let bucket: SentBucket
+      try {
+        const { bucketId, link } = await this.bridge.createBucket(title, snips)
+        bucket = { id: bucketId, title, link, count: snips.length }
+      } catch (error) {
+        console.error('[annotator] send failed', error)
+        this.error = "Couldn't make a link. Your picks are still here; try again."
+        return
+      }
+      this.sent = [bucket, ...this.sent]
       // Picks added while the bucket was being made stay for the next one.
       const images = new Map(this.images)
       for (const snip of snips) {
@@ -200,25 +209,40 @@ export class AnnotatorPanel extends LitElement {
       }
       this.images = images
       this.setSnips(this.snips.filter((s) => !snips.includes(s)))
-      await this.copy(agentPrompt(title, link), 'send')
-    } catch (error) {
-      console.error('[annotator] send failed', error)
-      this.error = "Couldn't make a link. Your picks are still here; try again."
+      await this.copyBucket(bucket, 'send')
     } finally {
       this.sending = false
     }
   }
 
-  private async copy(text: string, key: string): Promise<void> {
-    await navigator.clipboard.writeText(text)
+  /** Copies a bucket's prompt; `key` is the button that shows "Copied". */
+  private async copyBucket(bucket: SentBucket, key: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(agentPrompt(bucket.title, bucket.link))
+    } catch (error) {
+      // Chrome refuses the clipboard once the panel loses focus.
+      console.error('[annotator] copy failed', error)
+      this.error = `Link made but not copied. Use Copy on "${bucket.title}" in the Sent list.`
+      return
+    }
     this.copiedKey = key
     setTimeout(() => {
       if (this.copiedKey === key) this.copiedKey = undefined
     }, COPIED_MS)
   }
 
+  /** Drops the row only once the link is dead, so a failed revoke can be retried. */
   private async revokeSent(id: string): Promise<void> {
-    await this.bridge?.revokeBucket(id).catch((error: unknown) => console.error('[annotator] revoke failed', error))
+    this.error = ''
+    try {
+      await this.bridge?.revokeBucket(id)
+    } catch (error) {
+      if (ConnectError.from(error).code !== Code.NotFound) {
+        console.error('[annotator] revoke failed', error)
+        this.error = "Couldn't revoke the link. It still works; try again."
+        return
+      }
+    }
     this.sent = this.sent.filter((bucket) => bucket.id !== id)
   }
 
@@ -253,7 +277,7 @@ export class AnnotatorPanel extends LitElement {
     }
     return html`
       <section class="share">
-        <button class="primary" ?disabled=${this.status !== 'live' || this.sending} @click=${this.send}>
+        <button class="primary" ?disabled=${this.status !== 'live' || this.sending || this.copiedKey === 'send'} @click=${this.send}>
           ${this.copiedKey === 'send' ? 'Copied' : 'Copy for agent'}
         </button>
         <p class="note">Each copy is a new link holding the picks below. It can read them and control this browser until you revoke it or close this panel.</p>
@@ -273,7 +297,7 @@ export class AnnotatorPanel extends LitElement {
               <li>
                 <span class="sent-title" title=${bucket.title}>${bucket.title}</span>
                 <span class="sent-count">${bucket.count === 1 ? '1 pick' : `${bucket.count} picks`}</span>
-                <button class="text" @click=${() => this.copy(agentPrompt(bucket.title, bucket.link), bucket.id)}>
+                <button class="text" @click=${() => this.copyBucket(bucket, bucket.id)}>
                   ${this.copiedKey === bucket.id ? 'Copied' : 'Copy'}
                 </button>
                 <button class="revoke" @click=${() => this.revokeSent(bucket.id)} title="Revoke link" aria-label="Revoke link">${icon.close}</button>
