@@ -9,6 +9,12 @@ const outDir = path.join(extDir, 'dist')
 fs.rmSync(outDir, { recursive: true, force: true })
 fs.cpSync(path.join(extDir, 'public'), outDir, { recursive: true })
 
+// The extension ships with each release under the package's version.
+const manifestPath = path.join(outDir, 'manifest.json')
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+manifest.version = require('../package.json').version
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+
 esbuild.build({
   entryPoints: ['sidepanel', 'background', 'picker'].map((name) => path.join(extDir, 'src', `${name}.ts`)),
   outdir: outDir,
