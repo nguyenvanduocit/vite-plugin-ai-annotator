@@ -10,7 +10,7 @@ import { detachAll } from './commands'
 import { PickedSchema } from './messages'
 import { PICK_ENDED, STOP_PICK, isMessage } from './protocol'
 
-const DEFAULT_SERVER = 'http://127.0.0.1:7319'
+const DEFAULT_SERVER = 'https://annotator-bridge.aiocean.io'
 const StoredSchema = z.object({ serverUrl: z.string().optional() })
 const SAVE_DELAY_MS = 400
 

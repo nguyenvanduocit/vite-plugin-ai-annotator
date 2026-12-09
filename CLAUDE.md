@@ -201,7 +201,9 @@ bun run build:extension                     # -> extension/dist, load unpacked i
 - The link `GET /s/<token>` returns a markdown guide with ready `curl` calls; agents need nothing but HTTP + JSON
 - Agents get full control (any CDP method, any tab). The link dies when the panel closes (60 s grace for reloads) and "New link" revokes it
 - Env: `ANNOTATOR_BRIDGE_ADDR` (default `127.0.0.1:7319`), `ANNOTATOR_BRIDGE_PUBLIC_URL` (base URL put in links)
-- `OpenSession` is unauthenticated: anyone who can reach the server can open sessions (capped at 1000). Put it behind auth before exposing it publicly
+- Public by design: anyone can open a session; the link token is the per-share key. Memory is bounded by 1000 sessions and 512 MB of screenshots in total (oldest dropped first)
+- Deployed at `https://annotator-bridge.aiocean.io` (the extension's default server): `macmini-kiot`, files in `~/services/annotator-bridge/`, LaunchAgents `io.aiocean.annotator-bridge` (server on `127.0.0.1:7319`) and `io.aiocean.annotator-bridge.tunnel` (Cloudflare tunnel `annotator-bridge`), logs in `~/Library/Logs/annotator-bridge/`. Redeploy: `cargo build --release` here (both arm64 macOS; `buf` is not on the mini), `scp` the binary to `~/services/annotator-bridge/annotator-bridge`, then `launchctl kickstart -k gui/$(id -u)/io.aiocean.annotator-bridge` on the mini
+- `cloudflared tunnel route dns` uses the zone of `~/.cloudflared/cert.pem` (`aiocean.io`): a hostname in another zone becomes `<name>.aiocean.io`. `annotator.aiocean.io` is the landing page
 - The picker bundle must stay dependency-light (it is injected into every page you pick on): it imports `extension/src/protocol.ts`, never zod
 
 ## Gotchas
