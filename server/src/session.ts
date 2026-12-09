@@ -30,8 +30,11 @@ const DETACHED_GRACE_MS = 60_000
 const KEEPALIVE_MS = 20_000
 /** Screenshots kept per session; older ones stop resolving. */
 const MAX_SHOTS = 50
-/** SQLite rows hold at most 2 MB; screenshots are split into chunks below that. */
+/** SQLite rows hold at most 2 MB; images are split into chunks below that. */
 const CHUNK_BYTES = 1_500_000
+/** Agent screenshots, and the image of each snip captured when the user picked it. */
+const BLOB_TABLES = ['shot_chunks', 'snip_chunks'] as const
+type BlobTable = (typeof BLOB_TABLES)[number]
 
 /** Commands waiting for the panel's Subscribe stream. */
 class CommandQueue {
@@ -91,9 +94,11 @@ export class SessionObject extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
-    ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS shot_chunks (
-      shot TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, created INTEGER NOT NULL,
-      PRIMARY KEY (shot, seq))`)
+    for (const table of BLOB_TABLES) {
+      ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS ${table} (
+        id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, created INTEGER NOT NULL,
+        PRIMARY KEY (id, seq))`)
+    }
 
     const router = createConnectRouter()
     router.service(PanelService, {
@@ -110,6 +115,15 @@ export class SessionObject extends DurableObject<Env> {
       putSnips: (request, context) => {
         this.authorizePanel(context)
         this.snips = request.snips
+        const kept = new Set(this.snips.map((snip) => snip.id))
+        for (const id of this.blobIds('snip_chunks')) if (!kept.has(id)) this.deleteBlob('snip_chunks', id)
+        return {}
+      },
+      putSnipImage: (request, context) => {
+        this.authorizePanel(context)
+        if (!request.snipId) throw new ConnectError('snipId is required', Code.InvalidArgument)
+        this.deleteBlob('snip_chunks', request.snipId)
+        this.writeBlob('snip_chunks', request.snipId, request.png)
         return {}
       },
       rotateLink: (_request, context) => {
@@ -121,7 +135,11 @@ export class SessionObject extends DurableObject<Env> {
     router.service(AgentService, {
       getSession: (_request, context) => {
         this.authorizeAgent(context)
-        return { panelConnected: this.panel !== undefined, snips: this.snips }
+        const withImage = new Set(this.blobIds('snip_chunks'))
+        const snips = this.snips.map((snip) =>
+          withImage.has(snip.id) ? { ...snip, imageUrl: `${this.linkUrl()}/snips/${snip.id}.png` } : snip,
+        )
+        return { panelConnected: this.panel !== undefined, snips }
       },
       listTabs: async (request, context) => {
         this.authorizeAgent(context)
@@ -163,14 +181,16 @@ export class SessionObject extends DurableObject<Env> {
     const rpc = this.handlers.get(url.pathname)
     if (rpc) return rpc(request)
 
-    const [, link, shot] = /^\/s\/([^/]+)(?:\/shots\/([0-9a-f]+)\.png)?$/.exec(url.pathname) ?? []
+    const [, link, kind, id] = /^\/s\/([^/]+)(?:\/(shots|snips)\/([0-9a-f-]+)\.png)?$/.exec(url.pathname) ?? []
     const token = link ? parseToken(link) : undefined
     if (!token || !this.linkSecret || !sameSecret(token.secret, this.linkSecret)) {
       return new Response('unknown or revoked link', { status: 404 })
     }
-    if (!shot) return new Response(renderGuide(this.origin, link ?? ''), { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } })
-    const png = this.readShot(shot)
-    return png ? new Response(png, { headers: { 'Content-Type': 'image/png' } }) : new Response('unknown screenshot', { status: 404 })
+    if (!kind || !id) {
+      return new Response(renderGuide(this.origin, link ?? ''), { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } })
+    }
+    const png = this.readBlob(kind === 'shots' ? 'shot_chunks' : 'snip_chunks', id)
+    return png ? new Response(png, { headers: { 'Content-Type': 'image/png' } }) : new Response('unknown image', { status: 404 })
   }
 
   override async alarm(): Promise<void> {
@@ -264,29 +284,43 @@ export class SessionObject extends DurableObject<Env> {
 
   private storeShot(png: Uint8Array): string {
     const id = randomSecret().slice(0, 32)
-    const created = Date.now()
-    const sql = this.ctx.storage.sql
-    for (let seq = 0, offset = 0; offset < png.byteLength || seq === 0; seq++, offset += CHUNK_BYTES) {
-      sql.exec('INSERT INTO shot_chunks (shot, seq, data, created) VALUES (?, ?, ?, ?)', id, seq, png.slice(offset, offset + CHUNK_BYTES).buffer, created)
-    }
-    sql.exec(`DELETE FROM shot_chunks WHERE shot NOT IN (
-      SELECT shot FROM shot_chunks GROUP BY shot ORDER BY MAX(created) DESC LIMIT ?)`, MAX_SHOTS)
+    this.writeBlob('shot_chunks', id, png)
+    this.ctx.storage.sql.exec(`DELETE FROM shot_chunks WHERE id NOT IN (
+      SELECT id FROM shot_chunks GROUP BY id ORDER BY MAX(created) DESC LIMIT ?)`, MAX_SHOTS)
     return id
   }
 
-  private readShot(id: string): Uint8Array | undefined {
+  private writeBlob(table: BlobTable, id: string, bytes: Uint8Array): void {
+    const created = Date.now()
+    for (let seq = 0, offset = 0; offset < bytes.byteLength || seq === 0; seq++, offset += CHUNK_BYTES) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO ${table} (id, seq, data, created) VALUES (?, ?, ?, ?)`,
+        id, seq, bytes.slice(offset, offset + CHUNK_BYTES).buffer, created,
+      )
+    }
+  }
+
+  private readBlob(table: BlobTable, id: string): Uint8Array | undefined {
     const chunks = this.ctx.storage.sql
-      .exec<{ data: ArrayBuffer }>('SELECT data FROM shot_chunks WHERE shot = ? ORDER BY seq', id)
+      .exec<{ data: ArrayBuffer }>(`SELECT data FROM ${table} WHERE id = ? ORDER BY seq`, id)
       .toArray()
       .map((row) => new Uint8Array(row.data))
     if (chunks.length === 0) return undefined
-    const png = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.byteLength, 0))
+    const bytes = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.byteLength, 0))
     let offset = 0
     for (const chunk of chunks) {
-      png.set(chunk, offset)
+      bytes.set(chunk, offset)
       offset += chunk.byteLength
     }
-    return png
+    return bytes
+  }
+
+  private deleteBlob(table: BlobTable, id: string): void {
+    this.ctx.storage.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id)
+  }
+
+  private blobIds(table: BlobTable): string[] {
+    return this.ctx.storage.sql.exec<{ id: string }>(`SELECT DISTINCT id FROM ${table}`).toArray().map((row) => row.id)
   }
 }
 

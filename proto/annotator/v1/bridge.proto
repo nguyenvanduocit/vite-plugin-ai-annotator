@@ -16,6 +16,8 @@ service PanelService {
   rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
   rpc Complete(CompleteRequest) returns (CompleteResponse);
   rpc PutSnips(PutSnipsRequest) returns (PutSnipsResponse);
+  // The image of a snip, captured the moment the user picked it.
+  rpc PutSnipImage(PutSnipImageRequest) returns (PutSnipImageResponse);
   rpc RotateLink(RotateLinkRequest) returns (RotateLinkResponse);
 }
 
@@ -56,6 +58,10 @@ message Snip {
   string comment = 7;
   string outer_html = 8;
   Rect rect = 9;
+  // Human name of the element, e.g. `<a> "Learn more"`.
+  string label = 10;
+  // PNG of the element as the user saw it when picking; set by the server.
+  string image_url = 11;
 }
 
 message Rect {
@@ -71,6 +77,13 @@ message PutSnipsRequest {
 }
 
 message PutSnipsResponse {}
+
+message PutSnipImageRequest {
+  string snip_id = 1;
+  bytes png = 2;
+}
+
+message PutSnipImageResponse {}
 
 message GetSessionRequest {}
 

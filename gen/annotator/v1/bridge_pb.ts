@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file annotator/v1/bridge.proto.
  */
 export const file_annotator_v1_bridge: GenFile = /*@__PURE__*/
-  fileDesc("Chlhbm5vdGF0b3IvdjEvYnJpZGdlLnByb3RvEgxhbm5vdGF0b3IudjEiFAoST3BlblNlc3Npb25SZXF1ZXN0IjkKE09wZW5TZXNzaW9uUmVzcG9uc2USFAoMcGFuZWxfc2VjcmV0GAEgASgJEgwKBGxpbmsYAiABKAkiEgoQU3Vic2NyaWJlUmVxdWVzdCITChFSb3RhdGVMaW5rUmVxdWVzdCIiChJSb3RhdGVMaW5rUmVzcG9uc2USDAoEbGluaxgBIAEoCSKmAQoEU25pcBIKCgJpZBgBIAEoCRIOCgZ0YWJfaWQYAiABKAUSCwoDdXJsGAMgASgJEg0KBXRpdGxlGAQgASgJEhAKCHNlbGVjdG9yGAUgASgJEg0KBXhwYXRoGAYgASgJEg8KB2NvbW1lbnQYByABKAkSEgoKb3V0ZXJfaHRtbBgIIAEoCRIgCgRyZWN0GAkgASgLMhIuYW5ub3RhdG9yLnYxLlJlY3QiOwoEUmVjdBIJCgF4GAEgASgBEgkKAXkYAiABKAESDQoFd2lkdGgYAyABKAESDgoGaGVpZ2h0GAQgASgBIjQKD1B1dFNuaXBzUmVxdWVzdBIhCgVzbmlwcxgBIAMoCzISLmFubm90YXRvci52MS5TbmlwIhIKEFB1dFNuaXBzUmVzcG9uc2UiEwoRR2V0U2Vzc2lvblJlcXVlc3QiUAoSR2V0U2Vzc2lvblJlc3BvbnNlEhcKD3BhbmVsX2Nvbm5lY3RlZBgBIAEoCBIhCgVzbmlwcxgCIAMoCzISLmFubm90YXRvci52MS5TbmlwIj0KA1RhYhIKCgJpZBgBIAEoBRILCgN1cmwYAiABKAkSDQoFdGl0bGUYAyABKAkSDgoGYWN0aXZlGAQgASgIIhEKD0xpc3RUYWJzUmVxdWVzdCIzChBMaXN0VGFic1Jlc3BvbnNlEh8KBHRhYnMYASADKAsyES5hbm5vdGF0b3IudjEuVGFiIh0KDk9wZW5UYWJSZXF1ZXN0EgsKA3VybBgBIAEoCSIxCg9PcGVuVGFiUmVzcG9uc2USHgoDdGFiGAEgASgLMhEuYW5ub3RhdG9yLnYxLlRhYiJBCgpDZHBSZXF1ZXN0Eg4KBnRhYl9pZBgBIAEoBRIOCgZtZXRob2QYAiABKAkSEwoLcGFyYW1zX2pzb24YAyABKAkiIgoLQ2RwUmVzcG9uc2USEwoLcmVzdWx0X2pzb24YASABKAkiSAoRU2NyZWVuc2hvdFJlcXVlc3QSDgoGdGFiX2lkGAEgASgFEhAKCHNlbGVjdG9yGAIgASgJEhEKCWZ1bGxfcGFnZRgDIAEoCCJAChJTY3JlZW5zaG90UmVzcG9uc2USCwoDdXJsGAEgASgJEg0KBXdpZHRoGAIgASgFEg4KBmhlaWdodBgDIAEoBSI/ChFTY3JlZW5zaG90Q2FwdHVyZRILCgNwbmcYASABKAwSDQoFd2lkdGgYAiABKAUSDgoGaGVpZ2h0GAMgASgFIgsKCUtlZXBhbGl2ZSKTAgoHQ29tbWFuZBIKCgJpZBgBIAEoCRIyCglsaXN0X3RhYnMYAiABKAsyHS5hbm5vdGF0b3IudjEuTGlzdFRhYnNSZXF1ZXN0SAASMAoIb3Blbl90YWIYAyABKAsyHC5hbm5vdGF0b3IudjEuT3BlblRhYlJlcXVlc3RIABInCgNjZHAYBCABKAsyGC5hbm5vdGF0b3IudjEuQ2RwUmVxdWVzdEgAEjUKCnNjcmVlbnNob3QYBSABKAsyHy5hbm5vdGF0b3IudjEuU2NyZWVuc2hvdFJlcXVlc3RIABIsCglrZWVwYWxpdmUYBiABKAsyFy5hbm5vdGF0b3IudjEuS2VlcGFsaXZlSABCCAoGYWN0aW9uIjsKEVN1YnNjcmliZVJlc3BvbnNlEiYKB2NvbW1hbmQYASABKAsyFS5hbm5vdGF0b3IudjEuQ29tbWFuZCKJAgoPQ29tcGxldGVSZXF1ZXN0EhIKCmNvbW1hbmRfaWQYASABKAkSDwoFZXJyb3IYAiABKAlIABIzCglsaXN0X3RhYnMYAyABKAsyHi5hbm5vdGF0b3IudjEuTGlzdFRhYnNSZXNwb25zZUgAEjEKCG9wZW5fdGFiGAQgASgLMh0uYW5ub3RhdG9yLnYxLk9wZW5UYWJSZXNwb25zZUgAEigKA2NkcBgFIAEoCzIZLmFubm90YXRvci52MS5DZHBSZXNwb25zZUgAEjUKCnNjcmVlbnNob3QYBiABKAsyHy5hbm5vdGF0b3IudjEuU2NyZWVuc2hvdENhcHR1cmVIAEIICgZyZXN1bHQiEgoQQ29tcGxldGVSZXNwb25zZTKZAwoMUGFuZWxTZXJ2aWNlElIKC09wZW5TZXNzaW9uEiAuYW5ub3RhdG9yLnYxLk9wZW5TZXNzaW9uUmVxdWVzdBohLmFubm90YXRvci52MS5PcGVuU2Vzc2lvblJlc3BvbnNlEk4KCVN1YnNjcmliZRIeLmFubm90YXRvci52MS5TdWJzY3JpYmVSZXF1ZXN0Gh8uYW5ub3RhdG9yLnYxLlN1YnNjcmliZVJlc3BvbnNlMAESSQoIQ29tcGxldGUSHS5hbm5vdGF0b3IudjEuQ29tcGxldGVSZXF1ZXN0Gh4uYW5ub3RhdG9yLnYxLkNvbXBsZXRlUmVzcG9uc2USSQoIUHV0U25pcHMSHS5hbm5vdGF0b3IudjEuUHV0U25pcHNSZXF1ZXN0Gh4uYW5ub3RhdG9yLnYxLlB1dFNuaXBzUmVzcG9uc2USTwoKUm90YXRlTGluaxIfLmFubm90YXRvci52MS5Sb3RhdGVMaW5rUmVxdWVzdBogLmFubm90YXRvci52MS5Sb3RhdGVMaW5rUmVzcG9uc2Uy/wIKDEFnZW50U2VydmljZRJPCgpHZXRTZXNzaW9uEh8uYW5ub3RhdG9yLnYxLkdldFNlc3Npb25SZXF1ZXN0GiAuYW5ub3RhdG9yLnYxLkdldFNlc3Npb25SZXNwb25zZRJJCghMaXN0VGFicxIdLmFubm90YXRvci52MS5MaXN0VGFic1JlcXVlc3QaHi5hbm5vdGF0b3IudjEuTGlzdFRhYnNSZXNwb25zZRJGCgdPcGVuVGFiEhwuYW5ub3RhdG9yLnYxLk9wZW5UYWJSZXF1ZXN0Gh0uYW5ub3RhdG9yLnYxLk9wZW5UYWJSZXNwb25zZRI6CgNDZHASGC5hbm5vdGF0b3IudjEuQ2RwUmVxdWVzdBoZLmFubm90YXRvci52MS5DZHBSZXNwb25zZRJPCgpTY3JlZW5zaG90Eh8uYW5ub3RhdG9yLnYxLlNjcmVlbnNob3RSZXF1ZXN0GiAuYW5ub3RhdG9yLnYxLlNjcmVlbnNob3RSZXNwb25zZWIGcHJvdG8z");
+  fileDesc("Chlhbm5vdGF0b3IvdjEvYnJpZGdlLnByb3RvEgxhbm5vdGF0b3IudjEiFAoST3BlblNlc3Npb25SZXF1ZXN0IjkKE09wZW5TZXNzaW9uUmVzcG9uc2USFAoMcGFuZWxfc2VjcmV0GAEgASgJEgwKBGxpbmsYAiABKAkiEgoQU3Vic2NyaWJlUmVxdWVzdCITChFSb3RhdGVMaW5rUmVxdWVzdCIiChJSb3RhdGVMaW5rUmVzcG9uc2USDAoEbGluaxgBIAEoCSLIAQoEU25pcBIKCgJpZBgBIAEoCRIOCgZ0YWJfaWQYAiABKAUSCwoDdXJsGAMgASgJEg0KBXRpdGxlGAQgASgJEhAKCHNlbGVjdG9yGAUgASgJEg0KBXhwYXRoGAYgASgJEg8KB2NvbW1lbnQYByABKAkSEgoKb3V0ZXJfaHRtbBgIIAEoCRIgCgRyZWN0GAkgASgLMhIuYW5ub3RhdG9yLnYxLlJlY3QSDQoFbGFiZWwYCiABKAkSEQoJaW1hZ2VfdXJsGAsgASgJIjsKBFJlY3QSCQoBeBgBIAEoARIJCgF5GAIgASgBEg0KBXdpZHRoGAMgASgBEg4KBmhlaWdodBgEIAEoASI0Cg9QdXRTbmlwc1JlcXVlc3QSIQoFc25pcHMYASADKAsyEi5hbm5vdGF0b3IudjEuU25pcCISChBQdXRTbmlwc1Jlc3BvbnNlIjMKE1B1dFNuaXBJbWFnZVJlcXVlc3QSDwoHc25pcF9pZBgBIAEoCRILCgNwbmcYAiABKAwiFgoUUHV0U25pcEltYWdlUmVzcG9uc2UiEwoRR2V0U2Vzc2lvblJlcXVlc3QiUAoSR2V0U2Vzc2lvblJlc3BvbnNlEhcKD3BhbmVsX2Nvbm5lY3RlZBgBIAEoCBIhCgVzbmlwcxgCIAMoCzISLmFubm90YXRvci52MS5TbmlwIj0KA1RhYhIKCgJpZBgBIAEoBRILCgN1cmwYAiABKAkSDQoFdGl0bGUYAyABKAkSDgoGYWN0aXZlGAQgASgIIhEKD0xpc3RUYWJzUmVxdWVzdCIzChBMaXN0VGFic1Jlc3BvbnNlEh8KBHRhYnMYASADKAsyES5hbm5vdGF0b3IudjEuVGFiIh0KDk9wZW5UYWJSZXF1ZXN0EgsKA3VybBgBIAEoCSIxCg9PcGVuVGFiUmVzcG9uc2USHgoDdGFiGAEgASgLMhEuYW5ub3RhdG9yLnYxLlRhYiJBCgpDZHBSZXF1ZXN0Eg4KBnRhYl9pZBgBIAEoBRIOCgZtZXRob2QYAiABKAkSEwoLcGFyYW1zX2pzb24YAyABKAkiIgoLQ2RwUmVzcG9uc2USEwoLcmVzdWx0X2pzb24YASABKAkiSAoRU2NyZWVuc2hvdFJlcXVlc3QSDgoGdGFiX2lkGAEgASgFEhAKCHNlbGVjdG9yGAIgASgJEhEKCWZ1bGxfcGFnZRgDIAEoCCJAChJTY3JlZW5zaG90UmVzcG9uc2USCwoDdXJsGAEgASgJEg0KBXdpZHRoGAIgASgFEg4KBmhlaWdodBgDIAEoBSI/ChFTY3JlZW5zaG90Q2FwdHVyZRILCgNwbmcYASABKAwSDQoFd2lkdGgYAiABKAUSDgoGaGVpZ2h0GAMgASgFIgsKCUtlZXBhbGl2ZSKTAgoHQ29tbWFuZBIKCgJpZBgBIAEoCRIyCglsaXN0X3RhYnMYAiABKAsyHS5hbm5vdGF0b3IudjEuTGlzdFRhYnNSZXF1ZXN0SAASMAoIb3Blbl90YWIYAyABKAsyHC5hbm5vdGF0b3IudjEuT3BlblRhYlJlcXVlc3RIABInCgNjZHAYBCABKAsyGC5hbm5vdGF0b3IudjEuQ2RwUmVxdWVzdEgAEjUKCnNjcmVlbnNob3QYBSABKAsyHy5hbm5vdGF0b3IudjEuU2NyZWVuc2hvdFJlcXVlc3RIABIsCglrZWVwYWxpdmUYBiABKAsyFy5hbm5vdGF0b3IudjEuS2VlcGFsaXZlSABCCAoGYWN0aW9uIjsKEVN1YnNjcmliZVJlc3BvbnNlEiYKB2NvbW1hbmQYASABKAsyFS5hbm5vdGF0b3IudjEuQ29tbWFuZCKJAgoPQ29tcGxldGVSZXF1ZXN0EhIKCmNvbW1hbmRfaWQYASABKAkSDwoFZXJyb3IYAiABKAlIABIzCglsaXN0X3RhYnMYAyABKAsyHi5hbm5vdGF0b3IudjEuTGlzdFRhYnNSZXNwb25zZUgAEjEKCG9wZW5fdGFiGAQgASgLMh0uYW5ub3RhdG9yLnYxLk9wZW5UYWJSZXNwb25zZUgAEigKA2NkcBgFIAEoCzIZLmFubm90YXRvci52MS5DZHBSZXNwb25zZUgAEjUKCnNjcmVlbnNob3QYBiABKAsyHy5hbm5vdGF0b3IudjEuU2NyZWVuc2hvdENhcHR1cmVIAEIICgZyZXN1bHQiEgoQQ29tcGxldGVSZXNwb25zZTLwAwoMUGFuZWxTZXJ2aWNlElIKC09wZW5TZXNzaW9uEiAuYW5ub3RhdG9yLnYxLk9wZW5TZXNzaW9uUmVxdWVzdBohLmFubm90YXRvci52MS5PcGVuU2Vzc2lvblJlc3BvbnNlEk4KCVN1YnNjcmliZRIeLmFubm90YXRvci52MS5TdWJzY3JpYmVSZXF1ZXN0Gh8uYW5ub3RhdG9yLnYxLlN1YnNjcmliZVJlc3BvbnNlMAESSQoIQ29tcGxldGUSHS5hbm5vdGF0b3IudjEuQ29tcGxldGVSZXF1ZXN0Gh4uYW5ub3RhdG9yLnYxLkNvbXBsZXRlUmVzcG9uc2USSQoIUHV0U25pcHMSHS5hbm5vdGF0b3IudjEuUHV0U25pcHNSZXF1ZXN0Gh4uYW5ub3RhdG9yLnYxLlB1dFNuaXBzUmVzcG9uc2USVQoMUHV0U25pcEltYWdlEiEuYW5ub3RhdG9yLnYxLlB1dFNuaXBJbWFnZVJlcXVlc3QaIi5hbm5vdGF0b3IudjEuUHV0U25pcEltYWdlUmVzcG9uc2USTwoKUm90YXRlTGluaxIfLmFubm90YXRvci52MS5Sb3RhdGVMaW5rUmVxdWVzdBogLmFubm90YXRvci52MS5Sb3RhdGVMaW5rUmVzcG9uc2Uy/wIKDEFnZW50U2VydmljZRJPCgpHZXRTZXNzaW9uEh8uYW5ub3RhdG9yLnYxLkdldFNlc3Npb25SZXF1ZXN0GiAuYW5ub3RhdG9yLnYxLkdldFNlc3Npb25SZXNwb25zZRJJCghMaXN0VGFicxIdLmFubm90YXRvci52MS5MaXN0VGFic1JlcXVlc3QaHi5hbm5vdGF0b3IudjEuTGlzdFRhYnNSZXNwb25zZRJGCgdPcGVuVGFiEhwuYW5ub3RhdG9yLnYxLk9wZW5UYWJSZXF1ZXN0Gh0uYW5ub3RhdG9yLnYxLk9wZW5UYWJSZXNwb25zZRI6CgNDZHASGC5hbm5vdGF0b3IudjEuQ2RwUmVxdWVzdBoZLmFubm90YXRvci52MS5DZHBSZXNwb25zZRJPCgpTY3JlZW5zaG90Eh8uYW5ub3RhdG9yLnYxLlNjcmVlbnNob3RSZXF1ZXN0GiAuYW5ub3RhdG9yLnYxLlNjcmVlbnNob3RSZXNwb25zZWIGcHJvdG8z");
 
 /**
  * @generated from message annotator.v1.OpenSessionRequest
@@ -138,6 +138,20 @@ export type Snip = Message<"annotator.v1.Snip"> & {
    * @generated from field: annotator.v1.Rect rect = 9;
    */
   rect?: Rect | undefined;
+
+  /**
+   * Human name of the element, e.g. `<a> "Learn more"`.
+   *
+   * @generated from field: string label = 10;
+   */
+  label: string;
+
+  /**
+   * PNG of the element as the user saw it when picking; set by the server.
+   *
+   * @generated from field: string image_url = 11;
+   */
+  imageUrl: string;
 };
 
 /**
@@ -212,6 +226,41 @@ export const PutSnipsResponseSchema: GenMessage<PutSnipsResponse> = /*@__PURE__*
   messageDesc(file_annotator_v1_bridge, 8);
 
 /**
+ * @generated from message annotator.v1.PutSnipImageRequest
+ */
+export type PutSnipImageRequest = Message<"annotator.v1.PutSnipImageRequest"> & {
+  /**
+   * @generated from field: string snip_id = 1;
+   */
+  snipId: string;
+
+  /**
+   * @generated from field: bytes png = 2;
+   */
+  png: Uint8Array;
+};
+
+/**
+ * Describes the message annotator.v1.PutSnipImageRequest.
+ * Use `create(PutSnipImageRequestSchema)` to create a new message.
+ */
+export const PutSnipImageRequestSchema: GenMessage<PutSnipImageRequest> = /*@__PURE__*/
+  messageDesc(file_annotator_v1_bridge, 9);
+
+/**
+ * @generated from message annotator.v1.PutSnipImageResponse
+ */
+export type PutSnipImageResponse = Message<"annotator.v1.PutSnipImageResponse"> & {
+};
+
+/**
+ * Describes the message annotator.v1.PutSnipImageResponse.
+ * Use `create(PutSnipImageResponseSchema)` to create a new message.
+ */
+export const PutSnipImageResponseSchema: GenMessage<PutSnipImageResponse> = /*@__PURE__*/
+  messageDesc(file_annotator_v1_bridge, 10);
+
+/**
  * @generated from message annotator.v1.GetSessionRequest
  */
 export type GetSessionRequest = Message<"annotator.v1.GetSessionRequest"> & {
@@ -222,7 +271,7 @@ export type GetSessionRequest = Message<"annotator.v1.GetSessionRequest"> & {
  * Use `create(GetSessionRequestSchema)` to create a new message.
  */
 export const GetSessionRequestSchema: GenMessage<GetSessionRequest> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 9);
+  messageDesc(file_annotator_v1_bridge, 11);
 
 /**
  * @generated from message annotator.v1.GetSessionResponse
@@ -244,7 +293,7 @@ export type GetSessionResponse = Message<"annotator.v1.GetSessionResponse"> & {
  * Use `create(GetSessionResponseSchema)` to create a new message.
  */
 export const GetSessionResponseSchema: GenMessage<GetSessionResponse> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 10);
+  messageDesc(file_annotator_v1_bridge, 12);
 
 /**
  * @generated from message annotator.v1.Tab
@@ -276,7 +325,7 @@ export type Tab = Message<"annotator.v1.Tab"> & {
  * Use `create(TabSchema)` to create a new message.
  */
 export const TabSchema: GenMessage<Tab> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 11);
+  messageDesc(file_annotator_v1_bridge, 13);
 
 /**
  * @generated from message annotator.v1.ListTabsRequest
@@ -289,7 +338,7 @@ export type ListTabsRequest = Message<"annotator.v1.ListTabsRequest"> & {
  * Use `create(ListTabsRequestSchema)` to create a new message.
  */
 export const ListTabsRequestSchema: GenMessage<ListTabsRequest> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 12);
+  messageDesc(file_annotator_v1_bridge, 14);
 
 /**
  * @generated from message annotator.v1.ListTabsResponse
@@ -306,7 +355,7 @@ export type ListTabsResponse = Message<"annotator.v1.ListTabsResponse"> & {
  * Use `create(ListTabsResponseSchema)` to create a new message.
  */
 export const ListTabsResponseSchema: GenMessage<ListTabsResponse> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 13);
+  messageDesc(file_annotator_v1_bridge, 15);
 
 /**
  * @generated from message annotator.v1.OpenTabRequest
@@ -323,7 +372,7 @@ export type OpenTabRequest = Message<"annotator.v1.OpenTabRequest"> & {
  * Use `create(OpenTabRequestSchema)` to create a new message.
  */
 export const OpenTabRequestSchema: GenMessage<OpenTabRequest> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 14);
+  messageDesc(file_annotator_v1_bridge, 16);
 
 /**
  * @generated from message annotator.v1.OpenTabResponse
@@ -340,7 +389,7 @@ export type OpenTabResponse = Message<"annotator.v1.OpenTabResponse"> & {
  * Use `create(OpenTabResponseSchema)` to create a new message.
  */
 export const OpenTabResponseSchema: GenMessage<OpenTabResponse> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 15);
+  messageDesc(file_annotator_v1_bridge, 17);
 
 /**
  * @generated from message annotator.v1.CdpRequest
@@ -369,7 +418,7 @@ export type CdpRequest = Message<"annotator.v1.CdpRequest"> & {
  * Use `create(CdpRequestSchema)` to create a new message.
  */
 export const CdpRequestSchema: GenMessage<CdpRequest> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 16);
+  messageDesc(file_annotator_v1_bridge, 18);
 
 /**
  * @generated from message annotator.v1.CdpResponse
@@ -388,7 +437,7 @@ export type CdpResponse = Message<"annotator.v1.CdpResponse"> & {
  * Use `create(CdpResponseSchema)` to create a new message.
  */
 export const CdpResponseSchema: GenMessage<CdpResponse> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 17);
+  messageDesc(file_annotator_v1_bridge, 19);
 
 /**
  * @generated from message annotator.v1.ScreenshotRequest
@@ -417,7 +466,7 @@ export type ScreenshotRequest = Message<"annotator.v1.ScreenshotRequest"> & {
  * Use `create(ScreenshotRequestSchema)` to create a new message.
  */
 export const ScreenshotRequestSchema: GenMessage<ScreenshotRequest> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 18);
+  messageDesc(file_annotator_v1_bridge, 20);
 
 /**
  * @generated from message annotator.v1.ScreenshotResponse
@@ -444,7 +493,7 @@ export type ScreenshotResponse = Message<"annotator.v1.ScreenshotResponse"> & {
  * Use `create(ScreenshotResponseSchema)` to create a new message.
  */
 export const ScreenshotResponseSchema: GenMessage<ScreenshotResponse> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 19);
+  messageDesc(file_annotator_v1_bridge, 21);
 
 /**
  * Sent by the panel with the PNG; the server stores it and answers the agent
@@ -474,7 +523,7 @@ export type ScreenshotCapture = Message<"annotator.v1.ScreenshotCapture"> & {
  * Use `create(ScreenshotCaptureSchema)` to create a new message.
  */
 export const ScreenshotCaptureSchema: GenMessage<ScreenshotCapture> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 20);
+  messageDesc(file_annotator_v1_bridge, 22);
 
 /**
  * @generated from message annotator.v1.Keepalive
@@ -487,7 +536,7 @@ export type Keepalive = Message<"annotator.v1.Keepalive"> & {
  * Use `create(KeepaliveSchema)` to create a new message.
  */
 export const KeepaliveSchema: GenMessage<Keepalive> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 21);
+  messageDesc(file_annotator_v1_bridge, 23);
 
 /**
  * @generated from message annotator.v1.Command
@@ -541,7 +590,7 @@ export type Command = Message<"annotator.v1.Command"> & {
  * Use `create(CommandSchema)` to create a new message.
  */
 export const CommandSchema: GenMessage<Command> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 22);
+  messageDesc(file_annotator_v1_bridge, 24);
 
 /**
  * @generated from message annotator.v1.SubscribeResponse
@@ -558,7 +607,7 @@ export type SubscribeResponse = Message<"annotator.v1.SubscribeResponse"> & {
  * Use `create(SubscribeResponseSchema)` to create a new message.
  */
 export const SubscribeResponseSchema: GenMessage<SubscribeResponse> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 23);
+  messageDesc(file_annotator_v1_bridge, 25);
 
 /**
  * @generated from message annotator.v1.CompleteRequest
@@ -610,7 +659,7 @@ export type CompleteRequest = Message<"annotator.v1.CompleteRequest"> & {
  * Use `create(CompleteRequestSchema)` to create a new message.
  */
 export const CompleteRequestSchema: GenMessage<CompleteRequest> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 24);
+  messageDesc(file_annotator_v1_bridge, 26);
 
 /**
  * @generated from message annotator.v1.CompleteResponse
@@ -623,7 +672,7 @@ export type CompleteResponse = Message<"annotator.v1.CompleteResponse"> & {
  * Use `create(CompleteResponseSchema)` to create a new message.
  */
 export const CompleteResponseSchema: GenMessage<CompleteResponse> = /*@__PURE__*/
-  messageDesc(file_annotator_v1_bridge, 25);
+  messageDesc(file_annotator_v1_bridge, 27);
 
 /**
  * Called by the Chrome extension. Auth: `Authorization: Bearer <panel_secret>`
@@ -663,6 +712,16 @@ export const PanelService: GenService<{
     methodKind: "unary";
     input: typeof PutSnipsRequestSchema;
     output: typeof PutSnipsResponseSchema;
+  },
+  /**
+   * The image of a snip, captured the moment the user picked it.
+   *
+   * @generated from rpc annotator.v1.PanelService.PutSnipImage
+   */
+  putSnipImage: {
+    methodKind: "unary";
+    input: typeof PutSnipImageRequestSchema;
+    output: typeof PutSnipImageResponseSchema;
   },
   /**
    * @generated from rpc annotator.v1.PanelService.RotateLink

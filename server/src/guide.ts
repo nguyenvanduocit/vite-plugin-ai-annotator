@@ -22,8 +22,9 @@ Field names are camelCase. Errors come back as \`{"code": "...", "message": "...
 ${call('GetSession', '{}')}
 \`\`\`
 
-Each snip has \`tabId\`, \`url\`, \`title\`, \`selector\`, \`xpath\`, \`comment\` (what the
-user wants), \`outerHtml\` (capped) and \`rect\`.
+Each snip has \`tabId\`, \`url\`, \`title\`, \`label\`, \`selector\`, \`xpath\`, \`comment\` (what
+the user wants), \`outerHtml\` (capped), \`rect\` and \`imageUrl\`: a PNG of the element exactly as
+the user saw it when picking. Look at it first.
 
 ## 2. See it
 
